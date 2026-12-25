@@ -1,7 +1,7 @@
 "use strict";
 
 import "adaptive-extender/web";
-import { Controller } from "adaptive-extender/web";
+import { Controller, URI } from "adaptive-extender/web";
 import { AnalyticsController } from "../../environment/controllers/analytics-controller.js";
 import { Find, Progress } from "../models/progress.js";
 import { Album } from "../view/album.js";
@@ -16,14 +16,19 @@ import { Sound } from "../view/sound.js";
 import { Toaster } from "../view/toaster.js";
 
 //#region App controller
+enum Audience {
+	developers = "developers",
+	preview = "preview",
+}
+
 class AppController extends Controller {
 	async run(): Promise<void> {
 		void AnalyticsController.launch();
 
 		const { body } = document;
 		const cell = localStorage.openPortableCell("Winter yard\\Progress", Progress, new Progress());
-		const { hash } = location;
-		const staged = hash === "#play";
+		const audience = new URI(location.href).searchParams.get("for");
+		const staged = audience === Audience.preview;
 		const content = staged ? new Progress() : cell.content;
 		const sound = new Sound();
 		const scene = new Scene(body, sound, content);
@@ -91,25 +96,24 @@ class AppController extends Controller {
 		dialogAlbum.addEventListener("close", event => finish());
 		toaster.addEventListener("find", event => album.open(event.find));
 		album.addEventListener("change", event => refresh());
-		const visit = (place: string) => {
-			location.hash = place;
-			location.reload();
+		const visit = (audience: Audience) => {
+			location.search = `?for=${audience}`;
 		};
 		if (staged) {
 			const autoplay = new Autoplay(body.getElement(HTMLDivElement, "div#autoplay"), content, merge);
 			autoplay.addEventListener("start", event => void scene.welcome());
-			autoplay.addEventListener("leave", event => visit("#review"));
+			autoplay.addEventListener("leave", event => visit(Audience.developers));
 			return;
 		}
 		void scene.welcome();
 
-		if (hash !== "#review") return;
+		if (audience !== Audience.developers) return;
 		const review = new Review(body.getElement(HTMLElement, "section#review"), content);
 		review.addEventListener("change", (event) => {
 			garland.restore(content);
 			refresh();
 		});
-		review.addEventListener("watch", event => visit("#play"));
+		review.addEventListener("watch", event => visit(Audience.preview));
 		review.addEventListener("restart", (event) => {
 			cell.reset();
 			location.reload();

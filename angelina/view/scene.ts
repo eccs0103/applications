@@ -184,7 +184,25 @@ export class Scene extends EventTarget {
 		}
 		const matrix = this.#svgYard.getScreenCTM();
 		if (matrix === null) return;
-		void this.#throw(target, new DOMPoint(x, y).matrixTransform(matrix.inverse()));
+		const point = new DOMPoint(x, y).matrixTransform(matrix.inverse());
+		if (target.closest("g#chapel") !== null) return void this.#pray(point);
+		void this.#throw(target, point);
+	}
+
+	async #pray(point: DOMPoint): Promise<void> {
+		const girl = this.#girl;
+		const { sound, particles } = this.#stage;
+		const chapel = this.#actors.get("chapel");
+		if (chapel === undefined) throw new ReferenceError("There is no chapel in the yard");
+		if (girl.praying || this.#busy.has(chapel)) return particles.float(point, Bit.star, new DOMPoint(0, -34));
+		const { x, y } = await girl.pray(point);
+		sound.play(Tone.sparkle, 0.7);
+		for (let count = 0; count < 3; count++) {
+			particles.float(new DOMPoint(x, y), Bit.star, new DOMPoint(137 - x, 366 - y));
+			await Promise.asTimeout(320);
+		}
+		await Promise.asTimeout(700);
+		await this.#strike("chapel", point);
 	}
 
 	async #throw(target: Element, point: DOMPoint): Promise<void> {
@@ -195,6 +213,7 @@ export class Scene extends EventTarget {
 		this.dispatchEvent(new FindEvent(Find.first));
 		const name = target.closest("g[data-part='piles']") === null ? target.closest("g.thing")?.id : "ground";
 		if (name === undefined) return this.#miss(target, point);
+		if (name !== "ground") sound.play(Tone.splat);
 		await this.#strike(name, point);
 	}
 
@@ -217,8 +236,7 @@ export class Scene extends EventTarget {
 		}
 		const actor = this.#actors.get(name);
 		if (actor === undefined) throw new ReferenceError(`Nobody plays '${name}'`);
-		const { sound, particles } = this.#stage;
-		sound.play(Tone.splat);
+		const { particles } = this.#stage;
 		const busy = this.#busy;
 		if (busy.has(actor)) {
 			particles.splat(point);

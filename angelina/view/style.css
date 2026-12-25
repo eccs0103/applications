@@ -367,6 +367,7 @@ g#girl[data-mood="glad"] .glad,
 g#girl[data-mood="wow"] .wow,
 g#girl[data-mood="cold"] .cold,
 g#girl[data-mood="wink"] .wink,
+g#girl[data-mood="peace"] .peace,
 g#girl[data-face="soft"] .soft,
 g#girl[data-face="full"] .full {
 	display: inline;

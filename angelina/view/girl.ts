@@ -70,6 +70,7 @@ export enum Mood {
 	wow = "wow",
 	cold = "cold",
 	wink = "wink",
+	peace = "peace",
 }
 
 export class Girl {
@@ -160,7 +161,34 @@ export class Girl {
 		this.#nod.target = dy / length * -5;
 	}
 
+	get praying(): boolean {
+		return this.#gGirl.dataset.mood === Mood.peace;
+	}
+
+	async pray(target: DOMPoint): Promise<DOMPoint> {
+		this.look(target);
+		this.#idle = 12;
+		this.#left.reach(-4, 63);
+		this.#right.reach(4, 63);
+		await Promise.asTimeout(350);
+		void this.feel(Mood.peace, 6000);
+		void this.#rise();
+		await Promise.asTimeout(650);
+		return this.#place(0, 58);
+	}
+
+	async #rise(): Promise<void> {
+		const throws = this.#throws;
+		const nod = this.#nod;
+		nod.target = 8;
+		await this.#calm(6000);
+		if (throws !== this.#throws) return;
+		nod.target = 0;
+		void this.feel(Mood.glad, 1400);
+	}
+
 	async toss(target: DOMPoint): Promise<DOMPoint> {
+		if (this.praying) void this.feel(Mood.calm, 0);
 		const count = ++this.#throws;
 		const { dataset } = this.#gGirl;
 		const { x } = this.center;
@@ -242,6 +270,7 @@ export class Girl {
 	}
 
 	cheer(): void {
+		if (this.praying) return;
 		void this.feel(Mood.glad, 1500);
 		void this.#jump(2);
 	}
