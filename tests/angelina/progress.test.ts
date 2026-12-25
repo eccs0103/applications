@@ -50,12 +50,15 @@ describe("Progress", () => {
 		progress.fullLips = false;
 		progress.toys = 4;
 		progress.windowed = true;
+		progress.wind = false;
 		const loaded = Progress.import(JSON.parse(JSON.stringify(Progress.export(progress))), "progress");
 		expect(loaded.finds).toEqual(new Set([Find.moon]));
 		expect(loaded.outfit).toBe(Outfit.knit);
 		expect(loaded.fullLips).toBe(false);
 		expect(loaded.toys).toBe(4);
 		expect(loaded.windowed).toBe(true);
+		expect(loaded.wind).toBe(false);
+		expect(loaded.music).toBe(true);
 	});
 
 	it("loads what version 1.3.0 saved", () => {
@@ -64,5 +67,7 @@ describe("Progress", () => {
 		expect(loaded.outfit).toBe(Outfit.leather);
 		expect(loaded.fullLips).toBe(true);
 		expect(loaded.windowed).toBe(false);
+		expect(loaded.wind).toBe(true);
+		expect(loaded.music).toBe(true);
 	});
 });

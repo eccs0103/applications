@@ -119,11 +119,12 @@ export class Scene extends EventTarget {
 	#update(seconds: number): void {
 		const girl = this.#girl;
 		girl.update(seconds);
+		const { light, particles, sound } = this.#stage;
+		sound.ambience.update(seconds, this.paused);
 		if (this.paused) return;
 		for (const actor of new Set(this.#actors.values())) actor.update(seconds);
 		for (const joint of this.#woods.values()) joint.update(seconds);
 		this.#weather.update(seconds);
-		const { light, particles } = this.#stage;
 		light.update(seconds, this.#svgYard);
 		this.#breath -= seconds;
 		if (this.#breath < 0) {
@@ -286,6 +287,7 @@ export class Scene extends EventTarget {
 			return;
 		case Deed.toll:
 			void this.#weather.calm(8000);
+			this.#stage.sound.ambience.calm(8);
 			return;
 		case Deed.surge: return girl.cheer();
 		default: return;

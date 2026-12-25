@@ -177,6 +177,118 @@ class Voice extends EventTarget {
 }
 //#endregion
 
+//#region Ambience
+class Breeze {
+	#context: AudioContext;
+	#gain: GainNode;
+	#filter: BiquadFilterNode;
+	#strength: number = 0;
+	#wait: number = 0;
+
+	constructor(context: AudioContext, output: AudioNode, noise: AudioBuffer) {
+		this.#context = context;
+		const gain = new GainNode(context, { gain: 0 });
+		const filter = new BiquadFilterNode(context, { type: "lowpass", frequency: 420, Q: 0.4 });
+		filter.connect(gain).connect(output);
+		for (const playbackRate of [0.53, 0.71, 0.97]) {
+			const source = new AudioBufferSourceNode(context, { buffer: noise, loop: true, playbackRate });
+			source.connect(filter);
+			source.start(0, random.number(noise.duration));
+		}
+		this.#gain = gain;
+		this.#filter = filter;
+	}
+
+	update(seconds: number, strength: number): void {
+		this.#wait -= seconds;
+		const changed = strength !== this.#strength;
+		if (this.#wait > 0 && !changed) return;
+		this.#strength = strength;
+		this.#wait = random.number(4, 9);
+		const force = random.number(0.25, 1);
+		const { currentTime } = this.#context;
+		this.#gain.gain.setTargetAtTime(strength * force * 0.08, currentTime, changed ? 0.5 : 2);
+		this.#filter.frequency.setTargetAtTime(280 + force * 420, currentTime, 2);
+	}
+}
+
+class Track {
+	static #path: string = "/music/frozen-veil.m4a";
+	static #length: number = 6826598 / 48000;
+	#context: AudioContext;
+	#gain: GainNode;
+	#strength: number = 0;
+	#asked: boolean = false;
+
+	constructor(context: AudioContext, output: AudioNode) {
+		this.#context = context;
+		const gain = new GainNode(context, { gain: 0 });
+		gain.connect(output);
+		this.#gain = gain;
+	}
+
+	update(strength: number): void {
+		if (strength === this.#strength) return;
+		this.#strength = strength;
+		this.#fade();
+		if (strength === 0 || this.#asked) return;
+		this.#asked = true;
+		void this.#load();
+	}
+
+	#fade(): void {
+		this.#gain.gain.setTargetAtTime(this.#strength * 0.35, this.#context.currentTime, 0.8);
+	}
+
+	async #load(): Promise<void> {
+		const context = this.#context;
+		const gain = this.#gain;
+		try {
+			const response = await fetch(Track.#path);
+			if (!response.ok) throw new Error(`Music request failed with status ${response.status}`);
+			const buffer = await context.decodeAudioData(await response.arrayBuffer());
+			// The file repeats its first second at the end: the encoder pads both edges with silence, so the loop must stay inside them.
+			const source = new AudioBufferSourceNode(context, { buffer, loop: true, loopStart: 0.5, loopEnd: 0.5 + Track.#length });
+			source.connect(gain);
+			const { currentTime } = context;
+			gain.gain.cancelScheduledValues(0);
+			gain.gain.setValueAtTime(0, currentTime);
+			this.#fade();
+			source.start(currentTime, 0.5);
+		} catch (reason) {
+			console.error(`Failed cause:\n${Error.from(reason)}`);
+		}
+	}
+}
+
+export class Ambience {
+	#breeze: Breeze | null = null;
+	#track: Track | null = null;
+	#still: number = 0;
+	muted: boolean = false;
+	wind: boolean = true;
+	music: boolean = true;
+
+	open(context: AudioContext, output: AudioNode, noise: AudioBuffer): void {
+		this.#breeze = new Breeze(context, output, noise);
+		this.#track = new Track(context, output);
+	}
+
+	calm(seconds: number): void {
+		this.#still = seconds;
+	}
+
+	update(seconds: number, busy: boolean): void {
+		this.#still = max(0, this.#still - seconds);
+		let volume = busy ? 0.35 : 1;
+		if (this.muted) volume = 0;
+		const force = this.#still > 0 ? volume * 0.15 : volume;
+		this.#breeze?.update(seconds, this.wind ? force : 0);
+		this.#track?.update(this.music ? volume : 0);
+	}
+}
+//#endregion
+
 //#region Sound
 export enum Tone {
 	toss = "toss",
@@ -215,10 +327,16 @@ export class Sound {
 	#output: AudioNode | null = null;
 	#noise: AudioBuffer | null = null;
 	#voices: Set<Voice> = new Set();
+	#ambience: Ambience = new Ambience();
 	#muted: boolean = false;
 
 	constructor() {
 		for (const type of ["pointerup", "keydown"]) document.addEventListener(type, event => this.#wake());
+		document.addEventListener("visibilitychange", event => this.#doze());
+	}
+
+	get ambience(): Ambience {
+		return this.#ambience;
 	}
 
 	get muted(): boolean {
@@ -227,6 +345,7 @@ export class Sound {
 
 	set muted(value: boolean) {
 		this.#muted = value;
+		this.#ambience.muted = value;
 		if (!value) return;
 		for (const voice of this.#voices) voice.stop();
 	}
@@ -242,8 +361,13 @@ export class Sound {
 
 	#wake(): void {
 		const context = this.#context;
-		if (context === null || context.state === "running" || this.#muted) return;
+		if (context === null || context.state === "running" || this.#muted || document.hidden) return;
 		void context.resume();
+	}
+
+	#doze(): void {
+		if (!document.hidden) return this.#wake();
+		void this.#context?.suspend();
 	}
 
 	#voice(): Voice | null {
@@ -277,6 +401,7 @@ export class Sound {
 		this.#context = context;
 		this.#output = master;
 		this.#noise = noise;
+		this.#ambience.open(context, master, noise);
 		return context;
 	}
 

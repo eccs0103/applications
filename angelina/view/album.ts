@@ -87,16 +87,33 @@ export class Album extends EventTarget {
 			return page;
 		});
 		const inputSound = dialogAlbum.getElement(HTMLInputElement, "input#album-sound");
+		const inputWind = dialogAlbum.getElement(HTMLInputElement, "input#album-wind");
+		const inputMusic = dialogAlbum.getElement(HTMLInputElement, "input#album-music");
 		inputSound.addEventListener("change", (event) => {
 			const muted = !inputSound.checked;
 			progress.muted = muted;
 			sound.muted = muted;
+			inputWind.disabled = muted;
+			inputMusic.disabled = muted;
 			sound.play(Tone.sparkle);
+			this.dispatchEvent(new Event("change"));
+		});
+		inputWind.addEventListener("change", (event) => {
+			progress.wind = inputWind.checked;
+			this.dispatchEvent(new Event("change"));
+		});
+		inputMusic.addEventListener("change", (event) => {
+			progress.music = inputMusic.checked;
 			this.dispatchEvent(new Event("change"));
 		});
 		dialogAlbum.getElement(HTMLButtonElement, "button.close").addEventListener("click", event => dialogAlbum.close());
 		this.addEventListener("open", (event) => {
-			inputSound.checked = !progress.muted;
+			const { muted } = progress;
+			inputSound.checked = !muted;
+			inputWind.checked = progress.wind;
+			inputMusic.checked = progress.music;
+			inputWind.disabled = muted;
+			inputMusic.disabled = muted;
 			this.#print(dialogAlbum, progress);
 			if (!dialogAlbum.open) dialogAlbum.showModal();
 			sound.play(Tone.cloth);

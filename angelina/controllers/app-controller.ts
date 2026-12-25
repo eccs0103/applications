@@ -44,6 +44,9 @@ class AppController extends Controller {
 
 		const refresh = () => {
 			sound.muted = content.muted;
+			const { ambience } = sound;
+			ambience.wind = content.wind;
+			ambience.music = content.music;
 			scene.refresh();
 			if (!staged) cell.content = content;
 		};

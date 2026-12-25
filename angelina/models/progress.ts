@@ -57,6 +57,8 @@ export interface ProgressScheme {
 	full_lips: boolean;
 	toys: number;
 	muted: boolean;
+	wind: boolean;
+	music: boolean;
 	windowed: boolean;
 }
 
@@ -89,6 +91,12 @@ export class Progress extends Model {
 	@Field(Boolean, { name: "muted" })
 	muted: boolean;
 
+	@Field(Boolean, { name: "wind" })
+	wind: boolean;
+
+	@Field(Boolean, { name: "music" })
+	music: boolean;
+
 	@Field(Boolean, { name: "windowed" })
 	windowed: boolean;
 
@@ -99,6 +107,8 @@ export class Progress extends Model {
 		this.fullLips = true;
 		this.toys = 0;
 		this.muted = false;
+		this.wind = true;
+		this.music = true;
 		this.windowed = false;
 	}
 
