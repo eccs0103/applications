@@ -9,6 +9,7 @@ import { Autoplay } from "../view/autoplay.js";
 import { FightGame } from "../view/fight-game.js";
 import { FindEvent } from "../view/find-event.js";
 import { Garland } from "../view/garland.js";
+import { Answer, Invitation } from "../view/invitation.js";
 import { MergeGame } from "../view/merge-game.js";
 import { Review } from "../view/review.js";
 import { Scene } from "../view/scene.js";
@@ -105,7 +106,14 @@ class AppController extends Controller {
 			autoplay.addEventListener("leave", event => visit(Audience.developers));
 			return;
 		}
-		void scene.welcome();
+		const invite = async () => {
+			if (Invitation.possible && !content.windowed) {
+				content.windowed = await Invitation.ask(body.getElement(HTMLDialogElement, "dialog#invitation")) === Answer.refuse;
+				refresh();
+			}
+			await scene.welcome();
+		};
+		void invite();
 
 		if (audience !== Audience.developers) return;
 		const review = new Review(body.getElement(HTMLElement, "section#review"), content);

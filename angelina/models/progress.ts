@@ -57,6 +57,7 @@ export interface ProgressScheme {
 	full_lips: boolean;
 	toys: number;
 	muted: boolean;
+	windowed: boolean;
 }
 
 export class Progress extends Model {
@@ -88,6 +89,9 @@ export class Progress extends Model {
 	@Field(Boolean, { name: "muted" })
 	muted: boolean;
 
+	@Field(Boolean, { name: "windowed" })
+	windowed: boolean;
+
 	constructor() {
 		super();
 		this.finds = new Set();
@@ -95,6 +99,7 @@ export class Progress extends Model {
 		this.fullLips = true;
 		this.toys = 0;
 		this.muted = false;
+		this.windowed = false;
 	}
 
 	static gift(find: Find): Outfit | null {

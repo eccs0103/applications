@@ -372,6 +372,16 @@
 		</ol>
 		<button type="button" class="close" aria-label="Close"><svg viewBox="0 0 384 512" aria-hidden="true"><use href="#cross"/></svg></button>
 	</dialog>
+	<dialog id="invitation" class="layer rounded with-padding large-padding" closedby="any" aria-labelledby="invitation-title">
+		<form method="dialog" class="flex column with-gap">
+			<h2 id="invitation-title">Fullscreen?</h2>
+			<p>The yard is bigger without the browser around it.</p>
+			<div class="flex with-gap">
+				<button id="accept" type="submit" value="accept" class="depth rounded with-padding highlight" autofocus>Fullscreen</button>
+				<button type="submit" value="refuse" class="depth rounded with-padding">No, thanks</button>
+			</div>
+		</form>
+	</dialog>
 	<div id="autoplay" hidden>
 		<section class="layer rounded with-padding with-gap flex column">
 			<ol></ol>

@@ -37,6 +37,7 @@
 		"angelina/view/guide.ts",
 		"angelina/view/heaven.ts",
 		"angelina/view/house.ts",
+		"angelina/view/invitation.ts",
 		"angelina/view/light.ts",
 		"angelina/view/merge-cat.ts",
 		"angelina/view/merge-game.ts",
