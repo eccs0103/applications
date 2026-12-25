@@ -13,6 +13,7 @@ export default defineConfig(async (env) => {
 	const root: URI = new URI(import.meta.url);
 	const inputs: URI[] = [
 		new URI("./209-birthdays/index.html", root),
+		new URI("./angelina/index.html", root),
 		new URI("./telegram-theme-converter/index.html", root),
 	];
 	const rootEntries: URI[] = [

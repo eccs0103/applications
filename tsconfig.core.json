@@ -11,6 +11,8 @@
 		"209-birthdays/models/settings.ts",
 		"209-birthdays/models/vapid-key.ts",
 		"209-birthdays/services/bridge.ts",
+		"angelina/models/progress.ts",
+		"angelina/models/yard.ts",
 		"telegram-theme-converter/models/android-theme.ts",
 		"telegram-theme-converter/models/desktop-theme.ts",
 		"telegram-theme-converter/models/palette-entry.ts",
