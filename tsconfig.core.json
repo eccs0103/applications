@@ -13,6 +13,7 @@
 		"209-birthdays/services/bridge.ts",
 		"angelina/models/cat-fight.ts",
 		"angelina/models/merge-box.ts",
+		"angelina/models/tactic.ts",
 		"angelina/models/outline.ts",
 		"angelina/models/progress.ts",
 		"angelina/models/snowfield.ts",

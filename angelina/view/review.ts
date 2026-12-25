@@ -22,6 +22,7 @@ export class Review extends EventTarget {
 			for (const find of Object.values(Find)) progress.discover(find);
 			this.dispatchEvent(new Event("change"));
 		});
+		sectionReview.getElement(HTMLButtonElement, "button#watch").addEventListener("click", event => this.dispatchEvent(new Event("watch")));
 		sectionReview.getElement(HTMLButtonElement, "button#restart").addEventListener("click", event => this.dispatchEvent(new Event("restart")));
 	}
 }

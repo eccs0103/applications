@@ -24,6 +24,7 @@
 		"angelina/controllers/app-controller.ts",
 		"angelina/view/actor.ts",
 		"angelina/view/album.ts",
+		"angelina/view/autoplay.ts",
 		"angelina/view/animals.ts",
 		"angelina/view/fight-cat.ts",
 		"angelina/view/fight-game.ts",

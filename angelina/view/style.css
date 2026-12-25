@@ -518,6 +518,50 @@ section#review {
 	}
 }
 
+/* Autoplay */
+div#autoplay {
+	position: fixed;
+	inset: 0;
+	pointer-events: none;
+
+	& section {
+		position: absolute;
+		inset-block-end: var(--size-gap);
+		inset-inline-start: var(--size-gap);
+		width: min(45%, 8 * var(--size-standart));
+		max-height: 60%;
+		pointer-events: auto;
+	}
+
+	& ol {
+		margin: 0;
+		padding: 0;
+		min-height: 0;
+		overflow-y: auto;
+		list-style: none;
+	}
+
+	& p {
+		margin: 0;
+	}
+
+	& div#hand {
+		position: absolute;
+		inset: 0 auto auto 0;
+		width: var(--size-standart);
+		translate: var(--x, 50vw) var(--y, 50vh);
+		transition: translate var(--glide, 500ms) ease-in-out;
+		transform-origin: 0 0;
+	}
+}
+
+@media (orientation: portrait) {
+	div#autoplay section {
+		inset-block: 15% auto;
+		max-height: 16%;
+	}
+}
+
 @keyframes blink {
 
 	0%,

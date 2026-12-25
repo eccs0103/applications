@@ -3,6 +3,7 @@
 import "adaptive-extender/web";
 import { FastEngine, Random } from "adaptive-extender/web";
 import { MergeBox } from "../models/merge-box.js";
+import { Tactic } from "../models/tactic.js";
 import { Find, type Progress } from "../models/progress.js";
 import { Spring } from "../models/spring.js";
 import { FindEvent } from "./find-event.js";
@@ -194,6 +195,14 @@ export class MergeGame extends EventTarget {
 		if (dialogMerge.open) return;
 		dialogMerge.showModal();
 		this.#engine.launched = true;
+	}
+
+	get advice(): DOMPoint | null {
+		const held = this.#held;
+		const matrix = this.#svgToybox.getScreenCTM();
+		if (held === null || matrix === null || this.#wish || this.#cat.raids || this.#star !== null) return null;
+		const { tier } = held;
+		return new DOMPoint(new Tactic(this.#world.toys).place(tier), MergeGame.#height).matrixTransform(matrix);
 	}
 
 	#rest(): void {
