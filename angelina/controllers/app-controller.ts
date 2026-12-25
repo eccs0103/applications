@@ -4,10 +4,15 @@ import "adaptive-extender/web";
 import { Controller } from "adaptive-extender/web";
 import { AnalyticsController } from "../../environment/controllers/analytics-controller.js";
 import { Find, Progress } from "../models/progress.js";
+import { Album } from "../view/album.js";
+import { FightGame } from "../view/fight-game.js";
+import { FindEvent } from "../view/find-event.js";
 import { Garland } from "../view/garland.js";
-import { Girl, Mood } from "../view/girl.js";
+import { MergeGame } from "../view/merge-game.js";
 import { Review } from "../view/review.js";
 import { Scene } from "../view/scene.js";
+import { Sound } from "../view/sound.js";
+import { Toaster } from "../view/toaster.js";
 
 //#region App controller
 class AppController extends Controller {
@@ -15,36 +20,82 @@ class AppController extends Controller {
 		void AnalyticsController.launch();
 
 		const { body } = document;
-		const svgYard = body.getElement(SVGSVGElement, "svg#yard");
-		const girl = new Girl(svgYard.getElement(SVGGElement, "g#girl"));
-		const garland = new Garland(body.getElement(SVGSVGElement, "svg#garland"));
-		const scene = new Scene(svgYard, girl);
-
 		const cell = localStorage.openPortableCell("Winter yard\\Progress", Progress, new Progress());
 		const { content } = cell;
+		const sound = new Sound();
+		const scene = new Scene(body, sound, content);
+		const garland = new Garland(body.getElement(HTMLButtonElement, "button#garland"));
+		const toaster = new Toaster(body.getElement(HTMLElement, "div#toasts"), garland, sound);
+		const dialogAlbum = body.getElement(HTMLDialogElement, "dialog#album");
+		const album = new Album(dialogAlbum, content, sound);
+		const dialogMerge = body.getElement(HTMLDialogElement, "dialog#merge");
+		const merge = new MergeGame(dialogMerge, sound, content);
+		const dialogFight = body.getElement(HTMLDialogElement, "dialog#fight");
+		const fight = new FightGame(dialogFight, scene.girl, sound);
+
 		const refresh = () => {
-			girl.wear(content);
-			garland.light(content);
+			sound.muted = content.muted;
+			scene.refresh();
 			cell.content = content;
 		};
-		if (content.finds.size > 0) svgYard.classList.add("started");
+		let ended = false;
+		const finish = () => {
+			if (!ended || toaster.busy || body.querySelector("dialog:modal") !== null) return;
+			ended = false;
+			void scene.celebrate();
+			void garland.finale();
+		};
+		const discover = (event: FindEvent) => {
+			const finds = content.discover(event.find);
+			if (finds.length === 0) return;
+			for (const find of finds) toaster.show(find);
+			scene.girl.cheer();
+			refresh();
+			ended ||= finds.includes(Find.ending);
+		};
+		garland.restore(content);
 		refresh();
 
-		scene.addEventListener("find", (event) => {
-			if (!content.discover(event.find)) return;
-			void girl.feel(Mood.glad, 1600);
-			refresh();
-		});
+		scene.addEventListener("find", discover);
 		scene.addEventListener("dress", (event) => {
-			girl.twirl();
-			content.discover(Find.twirl);
+			scene.girl.twirl();
 			content.dress();
 			refresh();
+			discover(new FindEvent(Find.twirl));
 		});
+		scene.addEventListener("merge", (event) => {
+			scene.paused = true;
+			merge.open();
+		});
+		merge.addEventListener("find", discover);
+		merge.addEventListener("toys", event => refresh());
+		dialogMerge.addEventListener("close", (event) => {
+			scene.paused = false;
+			scene.close();
+			finish();
+		});
+		scene.addEventListener("fight", (event) => {
+			scene.paused = true;
+			fight.open();
+		});
+		fight.addEventListener("find", discover);
+		dialogFight.addEventListener("close", (event) => {
+			scene.paused = false;
+			finish();
+		});
+		garland.addEventListener("open", event => album.open());
+		toaster.addEventListener("rest", event => finish());
+		dialogAlbum.addEventListener("close", event => finish());
+		toaster.addEventListener("find", event => album.open(event.find));
+		album.addEventListener("change", event => refresh());
+		void scene.welcome();
 
 		if (location.hash !== "#review") return;
 		const review = new Review(body.getElement(HTMLElement, "section#review"), content);
-		review.addEventListener("change", event => refresh());
+		review.addEventListener("change", (event) => {
+			garland.restore(content);
+			refresh();
+		});
 		review.addEventListener("restart", (event) => {
 			cell.reset();
 			location.reload();

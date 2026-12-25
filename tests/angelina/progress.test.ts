@@ -2,12 +2,13 @@
 
 import "adaptive-extender/node";
 import { describe, it, expect } from "vitest";
-import { Face, Find, Outfit, Progress } from "../../angelina/models/progress.js";
+import { Find, Outfit, Progress } from "../../angelina/models/progress.js";
 
 describe("Progress", () => {
-	it("starts with one outfit and no finds", () => {
+	it("starts with one outfit, full lips and no finds", () => {
 		const progress = new Progress();
 		expect(progress.finds.size).toBe(0);
+		expect(progress.fullLips).toBe(true);
 		expect(progress.wardrobe).toEqual([Outfit.winter]);
 		progress.dress();
 		expect(progress.outfit).toBe(Outfit.winter);
@@ -15,33 +16,50 @@ describe("Progress", () => {
 
 	it("puts a new gift on at once, and only the first time", () => {
 		const progress = new Progress();
-		expect(progress.discover(Find.owl)).toBe(true);
+		expect(progress.discover(Find.owl)).toEqual([Find.owl]);
 		expect(progress.outfit).toBe(Outfit.leather);
 		progress.dress();
 		expect(progress.outfit).toBe(Outfit.winter);
-		expect(progress.discover(Find.owl)).toBe(false);
+		expect(progress.discover(Find.owl)).toEqual([]);
 		expect(progress.outfit).toBe(Outfit.winter);
 	});
 
 	it("keeps the outfit when a find has no gift", () => {
 		const progress = new Progress();
-		expect(progress.discover(Find.window)).toBe(true);
+		expect(progress.discover(Find.window)).toEqual([Find.window]);
 		expect(progress.outfit).toBe(Outfit.winter);
 	});
 
-	it("owns every outfit after every find", () => {
-		const progress = new Progress();
-		for (const find of Object.values(Find)) progress.discover(find);
-		expect(progress.wardrobe.toSorted()).toEqual(Object.values(Outfit).toSorted());
+	it("adds the wardrobe and the ending by itself, in any order of finds", () => {
+		for (const finds of [Object.values(Find), Object.values(Find).toReversed()]) {
+			const progress = new Progress();
+			const order: Find[] = [];
+			for (const find of finds) {
+				if (find === Find.wardrobe || find === Find.ending) continue;
+				order.push(...progress.discover(find));
+			}
+			expect(order.length).toBe(Object.values(Find).length);
+			expect(order.at(-1)).toBe(Find.ending);
+			expect(progress.wardrobe.toSorted()).toEqual(Object.values(Outfit).toSorted());
+		}
 	});
 
 	it("survives saving and loading", () => {
 		const progress = new Progress();
 		progress.discover(Find.moon);
-		progress.face = Face.full;
+		progress.fullLips = false;
+		progress.toys = 4;
 		const loaded = Progress.import(JSON.parse(JSON.stringify(Progress.export(progress))), "progress");
 		expect(loaded.finds).toEqual(new Set([Find.moon]));
 		expect(loaded.outfit).toBe(Outfit.knit);
-		expect(loaded.face).toBe(Face.full);
+		expect(loaded.fullLips).toBe(false);
+		expect(loaded.toys).toBe(4);
+	});
+
+	it("loads what version 1.3.0 saved", () => {
+		const loaded = Progress.import({ finds: ["window", "owl"], outfit: "leather", face: "soft" }, "progress");
+		expect(loaded.finds.size).toBe(2);
+		expect(loaded.outfit).toBe(Outfit.leather);
+		expect(loaded.fullLips).toBe(true);
 	});
 });

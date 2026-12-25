@@ -1,7 +1,7 @@
 "use strict";
 
 import "adaptive-extender/web";
-import { Face, Find, type Progress } from "../models/progress.js";
+import { Find, type Progress } from "../models/progress.js";
 
 //#region Review
 export class Review extends EventTarget {
@@ -9,9 +9,9 @@ export class Review extends EventTarget {
 		super();
 		sectionReview.hidden = false;
 		const inputLips = sectionReview.getElement(HTMLInputElement, "input#lips");
-		inputLips.checked = progress.face === Face.full;
+		inputLips.checked = progress.fullLips;
 		inputLips.addEventListener("change", (event) => {
-			progress.face = inputLips.checked ? Face.full : Face.soft;
+			progress.fullLips = inputLips.checked;
 			this.dispatchEvent(new Event("change"));
 		});
 		sectionReview.getElement(HTMLButtonElement, "button#outfit").addEventListener("click", (event) => {

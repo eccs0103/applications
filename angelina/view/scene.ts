@@ -1,50 +1,167 @@
 "use strict";
 
 import "adaptive-extender/web";
-import { Find } from "../models/progress.js";
-import { Yard } from "../models/yard.js";
-import { type Girl } from "./girl.js";
+import { FastEngine } from "adaptive-extender/web";
+import { Find, Outfit, type Progress } from "../models/progress.js";
+import { Deed, Yard } from "../models/yard.js";
+import { type Actor, Joint, Stage } from "./actor.js";
+import { Bird, Cat, Owl, Rabbit } from "./animals.js";
+import { FindEvent } from "./find-event.js";
+import { Box, Chapel, Hill, Lantern, Shell, Snowman, Tree } from "./garden.js";
+import { Girl, Mood } from "./girl.js";
+import { Ground } from "./ground.js";
+import { Guide } from "./guide.js";
+import { Moon, Sky } from "./heaven.js";
+import { Chimney, Door, Pane, Roof } from "./house.js";
+import { Glow, Light } from "./light.js";
+import { Bit, Particles } from "./particles.js";
 import { Snowball } from "./snowball.js";
+import { Tone, type Sound } from "./sound.js";
+import { Weather } from "./weather.js";
+
+const { min } = Math;
 
 //#region Scene
-export class FindEvent extends Event {
-	#find: Find;
-
-	constructor(find: Find) {
-		super("find");
-		this.#find = find;
-	}
-
-	get find(): Find {
-		return this.#find;
-	}
-}
-
 interface SceneEventMap {
 	"find": FindEvent;
 	"dress": Event;
+	"merge": Event;
+	"fight": Event;
 }
 
 export class Scene extends EventTarget {
 	#svgYard: SVGSVGElement;
 	#girl: Girl;
+	#progress: Progress;
+	#stage: Stage;
 	#snowball: Snowball;
+	#weather: Weather;
+	#guide: Guide;
 	#yard: Yard = new Yard();
+	#actors: ReadonlyMap<string, Actor>;
+	#woods: Map<Element, Joint> = new Map();
+	#cat: Cat;
+	#box: Box;
+	#bird: Bird;
+	#tree: Tree;
+	#lantern: Lantern;
+	#ground: Ground;
 	#timers: Map<string, number> = new Map();
+	#busy: Set<Actor> = new Set();
+	#queue: Map<Actor, readonly [string, DOMPoint]> = new Map();
+	#shining: boolean = false;
+	#breath: number = 2;
+	paused: boolean = false;
 
-	constructor(svgYard: SVGSVGElement, girl: Girl) {
+	constructor(body: HTMLElement, sound: Sound, progress: Progress) {
 		super();
+		const svgYard = body.getElement(SVGSVGElement, "svg#yard");
 		this.#svgYard = svgYard;
-		this.#girl = girl;
-		this.#snowball = new Snowball(svgYard.getElement(SVGGElement, "g#flights"));
+		this.#girl = new Girl(svgYard.getElement(SVGGElement, "g#girl"));
+		this.#progress = progress;
+		const gFlights = svgYard.getElement(SVGGElement, "g#flights");
+		const particles = new Particles(gFlights);
+		const light = new Light(body.getElement(HTMLCanvasElement, "canvas#shade"), body.getElement(HTMLCanvasElement, "canvas#bloom"));
+		const stage = new Stage(particles, sound, light);
+		this.#stage = stage;
+		this.#snowball = new Snowball(gFlights);
+		this.#weather = new Weather(body.getElement(HTMLCanvasElement, "canvas#snowfall"));
+		this.#guide = new Guide(svgYard.getElement(SVGGElement, "g#hint"));
+		const group = (id: string): SVGGElement => svgYard.getElement(SVGGElement, `g#${id}`);
+		this.#cat = new Cat(group("cat"), stage);
+		this.#box = new Box(group("box"), stage);
+		this.#bird = new Bird(group("bird"), stage);
+		this.#tree = new Tree(group("tree"), stage);
+		this.#lantern = new Lantern(group("lamp"), stage);
+		this.#ground = new Ground(group("ground"), stage, svgYard);
+		const snowman = new Snowman(group("belly"), stage);
+		this.#actors = new Map<string, Actor>([
+			["sky", new Sky(group("sky"), stage)],
+			["moon", new Moon(group("moon"), stage, group("cloud"))],
+			["rabbit", new Rabbit(group("rabbit"), stage)],
+			["hill", new Hill(group("hill"), stage)],
+			["chapel", new Chapel(group("chapel"), stage)],
+			["chimney", new Chimney(group("chimney"), stage)],
+			["door", new Door(group("door"), stage)],
+			["window", new Pane(group("window"), stage)],
+			["roof", new Roof(group("roof"), stage, group("heap"))],
+			["ground", this.#ground],
+			["tree", this.#tree],
+			["owl", new Owl(group("owl"), stage)],
+			["lamp", this.#lantern],
+			["bird", this.#bird],
+			["belly", snowman],
+			["head", snowman],
+			["hat", snowman],
+			["shell", new Shell(group("shell"), stage, group("tide"))],
+			["box", this.#box],
+			["cat", this.#cat],
+		]);
+		for (const gFir of svgYard.querySelectorAll<SVGGElement>("g[data-part='fir']")) this.#woods.set(gFir, new Joint(gFir.getElement(SVGGElement, "g[data-part='sway']"), 90, 3.4));
 		svgYard.addEventListener("pointerdown", event => this.#tap(event.target, event.clientX, event.clientY));
 		svgYard.addEventListener("keydown", event => this.#press(event));
+		window.addEventListener("resize", event => light.refresh());
+		if (progress.finds.has(Find.ending)) this.#feast();
+		const engine = new FastEngine({ launch: true });
+		engine.addEventListener("trigger", event => this.#update(min(0.05, engine.delta)));
 	}
 
 	addEventListener<K extends keyof SceneEventMap>(type: K, listener: (this: Scene, event: SceneEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
 	addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
 	addEventListener(type: string, listener: EventListenerOrEventListenerObject, options: boolean | AddEventListenerOptions = false): void {
 		super.addEventListener(type, listener, options);
+	}
+
+	get girl(): Girl {
+		return this.#girl;
+	}
+
+	#update(seconds: number): void {
+		const girl = this.#girl;
+		girl.update(seconds);
+		if (this.paused) return;
+		for (const actor of new Set(this.#actors.values())) actor.update(seconds);
+		for (const joint of this.#woods.values()) joint.update(seconds);
+		this.#weather.update(seconds);
+		const { light, particles } = this.#stage;
+		light.update(seconds, this.#svgYard);
+		this.#breath -= seconds;
+		if (this.#breath < 0) {
+			this.#breath = 3.4;
+			const { mouth } = girl;
+			particles.float(mouth, Bit.breath, new DOMPoint(16, -14));
+		}
+		const name = this.#guide.update(seconds, this.#progress, this.#yard);
+		if (name !== null) this.#guide.glint(particles, this.#middle(name));
+	}
+
+	#middle(name: string): DOMPoint {
+		const svgYard = this.#svgYard;
+		const matrix = svgYard.getScreenCTM();
+		if (matrix === null) throw new ReferenceError("The yard is not visible");
+		const { x, y, width, height } = svgYard.getElement(SVGGElement, `g#${name}`).getBoundingClientRect();
+		return new DOMPoint(x + width / 2, y + height / 2).matrixTransform(matrix.inverse());
+	}
+
+	async welcome(): Promise<void> {
+		await Promise.asTimeout(1300);
+		if (this.#progress.finds.size > 0) return;
+		const { sound } = this.#stage;
+		sound.play(Tone.meow);
+		await this.#cat.hurl(this.#snowball, this.#girl);
+		if (this.#progress.finds.size > 0) return;
+		this.#guide.point(new DOMPoint(218, 590));
+	}
+
+	refresh(): void {
+		const progress = this.#progress;
+		this.#girl.wear(progress);
+		this.#tree.hang(progress.toys);
+		void this.#shine();
+	}
+
+	close(): void {
+		this.#box.close();
 	}
 
 	#press(event: KeyboardEvent): void {
@@ -59,62 +176,170 @@ export class Scene extends EventTarget {
 
 	#tap(target: EventTarget | null, x: number, y: number): void {
 		if (!(target instanceof Element)) return;
-		const svgYard = this.#svgYard;
-		svgYard.classList.add("started");
+		this.#guide.rest();
 		if (this.#girl.holds(target)) {
+			this.#stage.sound.play(Tone.cloth);
 			this.dispatchEvent(new Event("dress"));
 			return;
 		}
-		const matrix = svgYard.getScreenCTM();
+		const matrix = this.#svgYard.getScreenCTM();
 		if (matrix === null) return;
-		const point = new DOMPoint(x, y).matrixTransform(matrix.inverse());
-		void this.#throw(target.closest("g.thing"), point);
+		void this.#throw(target, new DOMPoint(x, y).matrixTransform(matrix.inverse()));
 	}
 
-	async #throw(gThing: Element | null, point: DOMPoint): Promise<void> {
-		const hand = this.#girl.toss(point);
+	async #throw(target: Element, point: DOMPoint): Promise<void> {
+		const { sound } = this.#stage;
+		const hand = await this.#girl.toss(point);
+		sound.play(Tone.toss);
 		await this.#snowball.fly(hand, point);
-		if (!(gThing instanceof SVGGElement)) return;
-		this.#strike(gThing, point);
+		this.dispatchEvent(new FindEvent(Find.first));
+		const name = target.closest("g[data-part='piles']") === null ? target.closest("g.thing")?.id : "ground";
+		if (name === undefined) return this.#miss(target, point);
+		await this.#strike(name, point);
 	}
 
-	#strike(gThing: SVGGElement, point: DOMPoint): void {
-		const thing = this.#yard.thing(gThing.id);
-		const find = thing.hit();
-		const { stage } = thing;
-		const gMark = gThing.querySelector(`g[data-mark="${stage}"]`);
-		if (gMark !== null) gMark.setAttribute("transform", `translate(${point.x} ${point.y})`);
-		gThing.dataset.stage = String(stage);
-		if (!gThing.classList.contains("still")) this.#shake(gThing);
-		this.#schedule(gThing);
-		if (find === null) return;
-		this.dispatchEvent(new FindEvent(find));
-		if (find === Find.cat) void this.#revenge(gThing);
+	#miss(target: Element, point: DOMPoint): void {
+		const { sound, particles } = this.#stage;
+		sound.play(Tone.splat);
+		const gFir = target.closest("g[data-part='fir']");
+		const joint = gFir === null ? undefined : this.#woods.get(gFir);
+		if (joint === undefined) return particles.splat(point);
+		joint.swing(point.x % 2 < 1 ? 80 : -80);
+		joint.squash(1.6);
+		particles.burst(point, Bit.snow, 14);
 	}
 
-	#shake(gThing: SVGGElement): void {
-		gThing.animate([{ rotate: "0deg" }, { rotate: "3deg" }, { rotate: "-3deg" }, { rotate: "1.5deg" }, { rotate: "0deg" }], { duration: 380, easing: "ease-out" });
+	async #strike(name: string, point: DOMPoint): Promise<void> {
+		if (name === "ground") {
+			const pile = this.#ground.heap(point);
+			if (pile.finished) this.dispatchEvent(new FindEvent(Find.mini));
+			return;
+		}
+		const actor = this.#actors.get(name);
+		if (actor === undefined) throw new ReferenceError(`Nobody plays '${name}'`);
+		const { sound, particles } = this.#stage;
+		sound.play(Tone.splat);
+		const busy = this.#busy;
+		if (busy.has(actor)) {
+			particles.splat(point);
+			this.#queue.set(actor, [name, point]);
+			return;
+		}
+		const yard = this.#yard;
+		const { deed, find } = yard.hit(name);
+		if (name !== "sky") busy.add(actor);
+		if (find !== null) this.dispatchEvent(new FindEvent(find));
+		this.#echo(deed);
+		await actor.act(deed, point);
+		if (deed === Deed.revenge) await this.#cat.hurl(this.#snowball, this.#girl);
+		busy.delete(actor);
+		if (deed === Deed.open) this.dispatchEvent(new Event("merge"));
+		if (deed === Deed.duel) this.dispatchEvent(new Event("fight"));
+		this.#schedule(name, actor);
+		const queue = this.#queue;
+		const next = queue.get(actor);
+		if (next === undefined) return;
+		queue.delete(actor);
+		if (!this.paused) await this.#strike(...next);
 	}
 
-	#schedule(gThing: SVGGElement): void {
-		const timers = this.#timers;
-		const { id, dataset } = gThing;
-		clearTimeout(timers.get(id));
-		const thing = this.#yard.thing(id);
-		const { rest } = thing;
-		if (rest === null) return;
-		timers.set(id, window.setTimeout(() => {
-			thing.settle();
-			dataset.stage = String(thing.stage);
-		}, rest));
-	}
-
-	async #revenge(gThing: SVGGElement): Promise<void> {
-		const { x, y, width, height } = gThing.getBBox();
-		await Promise.asTimeout(500);
+	#echo(deed: Deed): void {
+		const yard = this.#yard;
 		const girl = this.#girl;
-		await this.#snowball.fly(new DOMPoint(x + width * 0.1, y + height * 0.4), girl.center);
-		await girl.cover();
+		const { classList } = this.#svgYard;
+		switch (deed) {
+		case Deed.dim:
+		case Deed.shine:
+			void this.#bird.act(Deed.puff, new DOMPoint(182, 347));
+			classList.toggle("unlit", !yard.lamp);
+			break;
+		case Deed.hide:
+		case Deed.rise:
+			classList.toggle("moonless", !yard.moon);
+			break;
+		case Deed.slide:
+			this.#weather.gust(120);
+			void girl.feel(Mood.wow, 1300);
+			return;
+		case Deed.behead:
+		case Deed.cough:
+		case Deed.answer:
+			void girl.feel(Mood.wow, 1400);
+			return;
+		case Deed.toll:
+			void this.#weather.calm(8000);
+			return;
+		case Deed.surge: return girl.cheer();
+		default: return;
+		}
+		if (yard.dark) this.dispatchEvent(new FindEvent(Find.dark));
+		void this.#shine();
+	}
+
+	async #shine(): Promise<void> {
+		const ready = this.#yard.spotlight && this.#progress.outfit === Outfit.gown;
+		if (!ready || this.#shining) return;
+		this.#shining = true;
+		const { light, sound } = this.#stage;
+		const lantern = this.#lantern;
+		await Promise.asTimeout(700);
+		sound.play(Tone.creak, 1.2);
+		lantern.point(true);
+		light.turn(Glow.spot, 1);
+		await Promise.asTimeout(700);
+		this.dispatchEvent(new FindEvent(Find.spotlight));
+		void this.#girl.bow();
+		for (let count = 0; count < 7; count++) {
+			sound.play(Tone.click, 1.5);
+			light.jolt(Glow.flash, 0.35);
+			this.admire();
+			await Promise.asTimeout(420 + count % 3 * 160);
+			if (count === 3) this.#girl.twirl();
+		}
+		await Promise.asTimeout(1500);
+		lantern.point(false);
+		light.turn(Glow.spot, 0);
+		await Promise.asTimeout(20000);
+		this.#shining = false;
+	}
+
+	admire(): void {
+		for (const name of ["cat", "bird", "belly", "tree", "ground", "rabbit"]) this.#actors.get(name)?.admire();
+	}
+
+	#feast(): void {
+		this.#svgYard.classList.add("festive");
+		const { light } = this.#stage;
+		for (const glow of [Glow.tree, Glow.window, Glow.chapel]) light.turn(glow, 1);
+	}
+
+	async celebrate(): Promise<void> {
+		const { particles, sound, light } = this.#stage;
+		const sky = this.#actors.get("sky");
+		sound.play(Tone.finale);
+		this.#girl.cheer();
+		this.#feast();
+		for (let count = 0; count < 9; count++) {
+			const point = new DOMPoint(50 + count * 97 % 270, 110 + count * 61 % 150);
+			particles.burst(point, Bit.confetti, 16);
+			particles.burst(point, Bit.star, 12);
+			light.jolt(Glow.flash, 0.4);
+			if (count % 3 === 0) void sky?.act(Deed.comet, point);
+			this.admire();
+			await Promise.asTimeout(650);
+		}
+	}
+
+	#schedule(name: string, actor: Actor): void {
+		const timers = this.#timers;
+		clearTimeout(timers.get(name));
+		const chain = this.#yard.chain(name);
+		const { rest } = chain;
+		if (rest === null) return;
+		timers.set(name, window.setTimeout(() => {
+			chain.settle();
+			actor.settle();
+		}, rest));
 	}
 }
 //#endregion

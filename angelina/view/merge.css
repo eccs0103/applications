@@ -1,0 +1,274 @@
+/* Merge */
+dialog#merge {
+	inset: 0;
+	width: 100%;
+	min-width: 0;
+	max-width: none;
+	height: 100dvh;
+	max-height: none;
+	margin: 0;
+	background-color: var(--color-sky);
+	color: rgb(255, 255, 255);
+	overflow: hidden;
+	touch-action: none;
+
+	&[open] {
+		display: grid;
+		grid-template:
+			"header" auto
+			"shelf" auto
+			"toybox" minmax(0, 1fr) / minmax(0, 1fr);
+		animation: merge-open 420ms cubic-bezier(0.2, 0.9, 0.3, 1);
+	}
+
+	/* Falling snow */
+	&::before {
+		content: "";
+		position: absolute;
+		inset: -400px 0 0;
+		background-image: radial-gradient(circle at 60px 40px, white 2px, transparent 3px), radial-gradient(circle at 210px 150px, white 1.5px, transparent 2.5px), radial-gradient(circle at 330px 290px, white 2.5px, transparent 3.5px), radial-gradient(circle at 120px 330px, white 1.5px, transparent 2.5px);
+		background-size: 400px 400px;
+		opacity: 0.5;
+		pointer-events: none;
+		animation: snowing 22s linear infinite;
+	}
+
+	/* Corners */
+	& header {
+		position: relative;
+		z-index: 1;
+		grid-area: header;
+		justify-content: space-between;
+		padding-block-end: var(--size-small-gap);
+		pointer-events: none;
+	}
+
+	& div.upcoming {
+		flex-shrink: 0;
+		width: calc(1.45 * var(--size-standart));
+		height: calc(1.45 * var(--size-standart));
+		border-radius: 50%;
+		padding: calc(1.5 * var(--size-separator));
+		background-color: rgb(20, 32, 70, 0.45);
+		overflow: hidden;
+
+		& svg {
+			display: block;
+			width: 100%;
+			height: 100%;
+			overflow: visible;
+		}
+	}
+
+	& p.motto {
+		text-align: center;
+		text-shadow: 0 0 var(--size-gap) var(--color-sky);
+		transition:
+			opacity 600ms,
+			translate 600ms cubic-bezier(0.5, 0, 0.9, 0.5);
+
+		&.known {
+			opacity: 0;
+			translate: 0 calc(-1 * var(--size-standart));
+		}
+	}
+
+	& button.close {
+		position: static;
+		flex-shrink: 0;
+		width: calc(1.45 * var(--size-standart));
+		height: calc(1.45 * var(--size-standart));
+		border-radius: 50%;
+		display: grid;
+		place-items: center;
+		background-color: rgb(20, 32, 70, 0.45);
+		pointer-events: auto;
+
+		&:enabled:hover {
+			opacity: 1;
+			background-color: rgb(63, 95, 168);
+		}
+
+		&:enabled:active {
+			opacity: 1;
+			scale: 0.9;
+		}
+
+		&:focus-visible {
+			outline: var(--size-separator) solid var(--color-focus);
+		}
+
+		& svg {
+			width: 1.3em;
+			height: 1.3em;
+			fill: rgb(255, 255, 255);
+		}
+	}
+
+	/* Toys made so far */
+	& ol.shelf {
+		position: relative;
+		z-index: 1;
+		grid-area: shelf;
+		display: grid;
+		grid-template-columns: repeat(11, minmax(0, var(--size-standart)));
+		gap: var(--size-small-gap);
+		justify-content: center;
+		width: fit-content;
+		max-width: calc(100% - 2 * var(--size-small-gap));
+		margin-inline: auto;
+		padding: var(--size-separator) var(--size-gap);
+		border-radius: 50vmin;
+		background-color: rgb(20, 32, 70, 0.6);
+		list-style: none;
+		pointer-events: none;
+
+		& li {
+			aspect-ratio: 1;
+			min-width: 0;
+			min-height: 0;
+		}
+
+		& svg {
+			display: block;
+			width: 100%;
+			height: 100%;
+			overflow: visible;
+			opacity: 0.3;
+			filter: brightness(0) invert(1);
+			transition:
+				opacity 500ms,
+				filter 500ms;
+		}
+
+		& li.made svg {
+			opacity: 1;
+			filter: none;
+			animation: merge-made 900ms;
+		}
+	}
+
+	/* Box */
+	& svg#toybox {
+		position: relative;
+		grid-area: toybox;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+		touch-action: none;
+
+		& [data-part="cat"] {
+			cursor: pointer;
+		}
+
+		& :is([data-part="sparks"], [data-part="shine"], [data-part="guide"]) {
+			pointer-events: none;
+		}
+
+		&:focus-visible [data-part="spot"] {
+			stroke: var(--color-focus);
+			stroke-width: 4;
+		}
+	}
+
+	& path.charm {
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: merge-twinkle 2600ms ease-in-out infinite alternate;
+	}
+
+	@media (orientation: portrait) and (aspect-ratio > 1/2) {
+		& g.moon {
+			display: none;
+		}
+	}
+
+	@media (orientation: landscape) {
+		&[open] {
+			grid-template: "shelf toybox ." minmax(0, 1fr) / minmax(0, 1fr) auto minmax(0, 1fr);
+		}
+
+		& header {
+			position: absolute;
+			inset-block-start: 0;
+			inset-inline: 0;
+			align-items: start;
+		}
+
+		& p.motto {
+			position: absolute;
+			inset-block-start: calc(2 * var(--size-standart));
+			inset-inline-start: var(--size-large-gap);
+		}
+
+		& ol.shelf {
+			grid-template-columns: var(--size-standart);
+			grid-template-rows: repeat(11, minmax(0, var(--size-standart)));
+			align-content: center;
+			justify-items: center;
+			align-self: center;
+			justify-self: end;
+			max-height: calc(100% - 2 * var(--size-small-gap));
+			margin-inline: 0 var(--size-gap);
+			padding: var(--size-gap) var(--size-separator);
+		}
+
+		& svg#toybox {
+			width: auto;
+			height: 100dvh;
+			aspect-ratio: 400 / 610;
+		}
+
+		& g.moon {
+			translate: 210px 130px;
+		}
+	}
+}
+
+@keyframes merge-open {
+	from {
+		scale: 0.6;
+		opacity: 0;
+	}
+}
+
+@keyframes snowing {
+	to {
+		translate: 0 400px;
+	}
+}
+
+@keyframes merge-made {
+	0% {
+		transform: scale(0.4) rotate(-30deg);
+	}
+
+	35% {
+		transform: scale(1.7) rotate(14deg);
+	}
+
+	60% {
+		transform: scale(0.85) rotate(-6deg);
+	}
+
+	80% {
+		transform: scale(1.1);
+	}
+}
+
+@keyframes merge-twinkle {
+	to {
+		opacity: 0.55;
+		transform: rotate(20deg) scale(0.8);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	dialog#merge[open],
+	dialog#merge::before,
+	dialog#merge ol.shelf li.made svg,
+	dialog#merge path.charm {
+		animation: none;
+	}
+}
