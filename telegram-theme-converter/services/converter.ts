@@ -9,6 +9,7 @@ import { AndroidTheme } from "../models/android-theme.js";
 import { DesktopTheme } from "../models/desktop-theme.js";
 import { Report, KeyOutcome } from "../models/report.js";
 import { WallpaperPainter } from "./wallpaper-painter.js";
+import { CodeText } from "./code-text.js";
 import { type Codec } from "./codec.js";
 
 //#region Converter
@@ -61,6 +62,10 @@ export class Converter {
 
 	async androidToDesktop(source: Readonly<AndroidTheme>, codec: Codec): Promise<ConversionResult<DesktopTheme>> {
 		const { colors, report } = this.#convert(source.colors, this.#androidVocabulary, this.#ruleTable.desktop);
+		for (const name of CodeText.hidden(colors)) {
+			colors.delete(name);
+			report.revise(name, KeyOutcome.defaulted);
+		}
 		// Android draws the wallpaper color over the wallpaper image when a theme has both.
 		const wallpaper = await WallpaperPainter.paint(source.colors, codec) ?? source.wallpaper;
 		return { theme: new DesktopTheme(colors, wallpaper, false), report };

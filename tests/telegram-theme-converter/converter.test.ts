@@ -89,11 +89,33 @@ class Screen {
 		return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 	}
 
-	contrast(front: string, back: string, base: string): number {
-		const channels = this.#channels(back, this.#channels(base, [0, 0, 0]));
+	static #ratio(channels: readonly number[], channels2: readonly number[]): number {
 		const luminance = Screen.#luminance(channels);
-		const luminance2 = Screen.#luminance(this.#channels(front, channels));
+		const luminance2 = Screen.#luminance(channels2);
 		return (max(luminance, luminance2) + 0.05) / (min(luminance, luminance2) + 0.05);
+	}
+
+	#stack(layers: readonly string[]): number[] {
+		return layers.reduce<number[]>((below, name) => this.#channels(name, below), [0, 0, 0]);
+	}
+
+	contrast(front: string, layers: readonly string[]): number {
+		const below = this.#stack(layers);
+		return Screen.#ratio(this.#channels(front, below), below);
+	}
+
+	// Desktop's ChatStyle::messageStyle shades a code block itself: 75% black on a dark theme, 12% of the text color on a light one.
+	contrastInCode(front: string, layers: readonly string[]): number {
+		const below = this.#stack(layers);
+		const window = this.#stack(["windowBg"]);
+		const dark = Screen.#ratio(window, [0, 0, 0]) < Screen.#ratio(window, [255, 255, 255]);
+		const text = this.#channels(front, below);
+		const shaded = below.map((channel, index) => dark ? channel * 63 / 255 : text[index] * 0.12 + channel * 0.88);
+		return Screen.#ratio(this.#channels(front, shaded), shaded);
+	}
+
+	opaque(name: string): boolean {
+		return ReferenceError.suppress(this.#vocabulary.resolve(this.#colors, name), `No color for '${name}'`).alpha === 1;
 	}
 }
 //#endregion
@@ -161,12 +183,21 @@ describe("RuleTable", () => {
 		["windowBg", "windowBackgroundWhite"],
 		["windowFg", "windowBackgroundWhiteBlackText"],
 		["dialogsBg", "windowBackgroundWhite"],
-		["topBarBg", "actionBarDefault"],
-		["mainMenuBg", "chats_menuBackground"],
+		["topBarBg", "windowBackgroundWhite"],
+		["mainMenuBg", "windowBackgroundWhite"],
+		["dialogsMenuIconFg", "windowBackgroundWhiteGrayIcon"],
+		["boxBg", "windowBackgroundWhite"],
+		["boxTextFg", "windowBackgroundWhiteBlackText"],
 		["windowBgOver", "graySection"],
 		["msgInMonoFg", "chat_messageTextIn"],
 		["msgOutMonoFg", "chat_messageTextOut"],
-		["sideBarBgActive", "actionBarDefault"],
+		["sideBarBg", "actionBarDefault"],
+		["sideBarBgActive", "windowBackgroundWhite"],
+		["titleBg", "windowBackgroundWhite"],
+		["dialogsBgActive", "graySection"],
+		["dialogsNameFgActive", "chats_name"],
+		["dialogsTextFgActive", "chats_message"],
+		["dialogsUnreadBgActive", "chats_unreadCounter"],
 		["dialogsNameFg", "chats_name"],
 		["historyPeer2UserpicBg", "avatar_backgroundGreen"],
 		["historyPeer8UserpicBg", "avatar_backgroundOrange"],
@@ -247,6 +278,20 @@ describe("Converter", () => {
 		expect(value((await converter.androidToDesktop(gradient, TestData.codec)).theme.colors, "historyFileOutIconFg") >>> 0).toBe(0xff366caf);
 	});
 
+	it.each([
+		["dark text of a white bubble on a dark theme", "#181919", "#ffffff", "#212121", true],
+		["light text of a dark bubble on a dark theme", "#181919", "#1e2321", "#ffffff", false],
+		["dark text of a white bubble on a light theme", "#ffffff", "#ffffff", "#212121", false],
+	])("leaves code text to Desktop only where its code block hides it: %s", async (_, window, bubble, text, hidden) => {
+		const { converter } = await Fixture.load();
+		const lines = [`windowBackgroundWhite=${window}`, ...["in", "out"].map(side => `chat_${side}Bubble=${bubble}`), ...["In", "Out"].map(side => `chat_messageText${side}=${text}`)];
+		const { theme, report } = await converter.androidToDesktop(AndroidTheme.parse(TestData.codec.encode(lines.join("\n")), TestData.codec), TestData.codec);
+		for (const name of ["msgInMonoFg", "msgOutMonoFg"]) {
+			expect(theme.colors.has(name), name).toBe(!hidden);
+			expect(report.keysBy(KeyOutcome.defaulted).includes(name), name).toBe(hidden);
+		}
+	});
+
 	it("leaves the service bubble to Desktop when Android computes it from the wallpaper", async () => {
 		const { converter } = await Fixture.load();
 		const { theme, report } = await converter.androidToDesktop(new AndroidTheme(new Map(), null), TestData.codec);
@@ -315,105 +360,312 @@ describe("Wallpaper made of colors", () => {
 	});
 });
 
-describe("Readable result on official themes", () => {
-	it.each(["day-custom-base.tdesktop-theme", "night-custom-base.tdesktop-theme"])("%s stays readable on Android", async (name) => {
+describe("Every screen", () => {
+	it.each([
+		["day-custom-base.tdesktop-theme", []],
+		["night-custom-base.tdesktop-theme", []],
+		["access-granted.tdesktop-theme", [
+			"Incoming message, selected: chat_messageTextIn on chat_inBubbleSelected",
+			"Outgoing message, selected: chat_messageTextOut on chat_outBubbleSelected",
+			"Profile: profile_verifiedCheck on profile_verifiedBackground",
+		]],
+	])("%s stays readable on Android", async (name, known) => {
 		const fixture = await Fixture.load();
 		const screen = new Screen(fixture.android, await fixture.toAndroid(name));
 		const weak: string[] = [];
-		for (const [front, back, base, least] of [
-			["windowBackgroundWhiteBlackText", "windowBackgroundWhite", "windowBackgroundWhite", 4.5],
-			["windowBackgroundWhiteGrayText", "windowBackgroundWhite", "windowBackgroundWhite", 2.5],
-			["windowBackgroundWhiteBlueText", "windowBackgroundWhite", "windowBackgroundWhite", 2.5],
-			["key_graySectionText", "graySection", "windowBackgroundWhite", 2.5],
-			["actionBarDefaultTitle", "actionBarDefault", "windowBackgroundWhite", 4.5],
-			["actionBarDefaultIcon", "actionBarDefault", "windowBackgroundWhite", 2],
-			["actionBarDefaultSubmenuItem", "actionBarDefaultSubmenuBackground", "windowBackgroundWhite", 4.5],
-			["chats_name", "windowBackgroundWhite", "windowBackgroundWhite", 4.5],
-			["chats_message", "windowBackgroundWhite", "windowBackgroundWhite", 2.5],
-			["chats_unreadCounterText", "chats_unreadCounter", "windowBackgroundWhite", 2],
-			["chats_actionIcon", "chats_actionBackground", "windowBackgroundWhite", 2],
-			["chats_menuItemText", "chats_menuBackground", "windowBackgroundWhite", 4.5],
-			["chats_menuName", "chats_menuTopBackgroundCats", "windowBackgroundWhite", 2],
-			["dialogTextBlack", "dialogBackground", "windowBackgroundWhite", 4.5],
-			["dialogButton", "dialogBackground", "windowBackgroundWhite", 2.5],
-			["dialogSearchText", "dialogSearchBackground", "dialogBackground", 4.5],
-			["chat_messageTextIn", "chat_inBubble", "windowBackgroundWhite", 4.5],
-			["chat_messageTextOut", "chat_outBubble", "windowBackgroundWhite", 4.5],
-			["chat_messageTextIn", "chat_inTextSelectionHighlight", "chat_inBubble", 4.5],
-			["chat_inTimeText", "chat_inBubble", "windowBackgroundWhite", 2],
-			["chat_outTimeText", "chat_outBubble", "windowBackgroundWhite", 2],
-			["chat_inReplyNameText", "chat_inBubble", "windowBackgroundWhite", 2.5],
-			["chat_outReplyNameText", "chat_outBubble", "windowBackgroundWhite", 2.5],
-			["chat_inMediaIcon", "chat_inLoader", "chat_inBubble", 2],
-			["chat_outMediaIcon", "chat_outLoader", "chat_outBubble", 2],
-			["chat_inFileNameText", "chat_inBubble", "windowBackgroundWhite", 2.5],
-			["chat_messagePanelText", "chat_messagePanelBackground", "windowBackgroundWhite", 4.5],
-			["chat_messagePanelIcons", "chat_messagePanelBackground", "windowBackgroundWhite", 2],
-			["chat_topPanelMessage", "chat_topPanelBackground", "windowBackgroundWhite", 2.5],
-			["chat_botKeyboardButtonText", "chat_botKeyboardButtonBackground", "chat_emojiPanelBackground", 4.5],
-			["chat_emojiPanelIcon", "chat_emojiPanelBackground", "windowBackgroundWhite", 2],
-			["featuredStickers_buttonText", "featuredStickers_addButton", "windowBackgroundWhite", 2],
-			["undo_infoColor", "undo_background", "windowBackgroundWhite", 4.5],
-			["buttonNeutralText", "buttonNeutral", "windowBackgroundWhite", 4.5],
-			["profile_title", "windowBackgroundWhite", "windowBackgroundWhite", 4.5],
-			["voipgroup_nameText", "voipgroup_listViewBackground", "voipgroup_actionBar", 4.5],
+		for (const [place, front, layers, least] of [
+			["Settings", "windowBackgroundWhiteBlackText", ["windowBackgroundWhite"], 4.5],
+			["Settings", "windowBackgroundWhiteGrayText", ["windowBackgroundWhite"], 2.5],
+			["Settings", "windowBackgroundWhiteGrayText2", ["windowBackgroundWhite"], 2.5],
+			["Settings", "windowBackgroundWhiteBlueText", ["windowBackgroundWhite"], 2.5],
+			["Settings", "windowBackgroundWhiteBlueHeader", ["windowBackgroundWhite"], 2.5],
+			["Settings", "windowBackgroundWhiteValueText", ["windowBackgroundWhite"], 2.5],
+			["Settings", "windowBackgroundWhiteGrayIcon", ["windowBackgroundWhite"], 2],
+			["Settings", "text_RedRegular", ["windowBackgroundWhite"], 2.5],
+			["Settings, switch", "switchTrackChecked", ["windowBackgroundWhite"], 2],
+			["Settings, note between groups", "windowBackgroundWhiteGrayText4", ["windowBackgroundWhite", "windowBackgroundGray"], 2],
+			["Settings, section title", "key_graySectionText", ["windowBackgroundWhite", "graySection"], 2.5],
+			["Header", "actionBarDefaultTitle", ["windowBackgroundWhite", "actionBarDefault"], 4.5],
+			["Header", "actionBarDefaultSubtitle", ["windowBackgroundWhite", "actionBarDefault"], 2],
+			["Header", "actionBarDefaultIcon", ["windowBackgroundWhite", "actionBarDefault"], 2],
+			["Header, search", "actionBarDefaultSearch", ["windowBackgroundWhite", "actionBarDefault"], 4.5],
+			["Header, search", "actionBarDefaultSearchPlaceholder", ["windowBackgroundWhite", "actionBarDefault"], 2],
+			["Header, archive", "actionBarDefaultArchivedTitle", ["windowBackgroundWhite", "actionBarDefaultArchived"], 4.5],
+			["Header, archive", "actionBarDefaultArchivedIcon", ["windowBackgroundWhite", "actionBarDefaultArchived"], 2],
+			["Header, items chosen", "actionBarActionModeDefaultIcon", ["windowBackgroundWhite", "actionBarActionModeDefault"], 2],
+			["Header menu", "actionBarDefaultSubmenuItem", ["windowBackgroundWhite", "actionBarDefaultSubmenuBackground"], 4.5],
+			["Header menu", "actionBarDefaultSubmenuItemIcon", ["windowBackgroundWhite", "actionBarDefaultSubmenuBackground"], 2],
+			["Folder tabs", "actionBarTabActiveText", ["windowBackgroundWhite", "actionBarDefault"], 2],
+			["Folder tabs", "actionBarTabUnactiveText", ["windowBackgroundWhite", "actionBarDefault"], 2],
+			["Chat list", "chats_name", ["windowBackgroundWhite"], 4.5],
+			["Chat list", "chats_message", ["windowBackgroundWhite"], 2.5],
+			["Chat list", "chats_nameMessage", ["windowBackgroundWhite"], 2.5],
+			["Chat list", "chats_attachMessage", ["windowBackgroundWhite"], 2.5],
+			["Chat list", "chats_draft", ["windowBackgroundWhite"], 2.5],
+			["Chat list", "chats_date", ["windowBackgroundWhite"], 2],
+			["Chat list", "chats_sentReadCheck", ["windowBackgroundWhite"], 2],
+			["Chat list", "chats_unreadCounterText", ["windowBackgroundWhite", "chats_unreadCounter"], 2],
+			["Chat list", "chats_unreadCounterText", ["windowBackgroundWhite", "chats_unreadCounterMuted"], 1.5],
+			["Chat list", "chats_verifiedCheck", ["windowBackgroundWhite", "chats_verifiedBackground"], 2],
+			["Chat list", "chats_actionIcon", ["windowBackgroundWhite", "chats_actionBackground"], 2],
+			["Side menu", "chats_menuItemText", ["windowBackgroundWhite", "chats_menuBackground"], 4.5],
+			["Side menu", "chats_menuItemIcon", ["windowBackgroundWhite", "chats_menuBackground"], 2],
+			["Side menu", "chats_menuName", ["windowBackgroundWhite", "chats_menuTopBackgroundCats"], 2],
+			["Dialog", "dialogTextBlack", ["windowBackgroundWhite", "dialogBackground"], 4.5],
+			["Dialog", "dialogTextGray2", ["windowBackgroundWhite", "dialogBackground"], 2],
+			["Dialog", "dialogTextLink", ["windowBackgroundWhite", "dialogBackground"], 2],
+			["Dialog", "dialogButton", ["windowBackgroundWhite", "dialogBackground"], 2.5],
+			["Dialog", "dialogIcon", ["windowBackgroundWhite", "dialogBackground"], 2],
+			["Dialog, search", "dialogSearchText", ["windowBackgroundWhite", "dialogBackground", "dialogSearchBackground"], 4.5],
+			["Incoming message", "chat_messageTextIn", ["windowBackgroundWhite", "chat_inBubble"], 4.5],
+			["Incoming message", "chat_messageLinkIn", ["windowBackgroundWhite", "chat_inBubble"], 2],
+			["Incoming message", "chat_inTimeText", ["windowBackgroundWhite", "chat_inBubble"], 2],
+			["Incoming message", "chat_inReplyNameText", ["windowBackgroundWhite", "chat_inBubble"], 2.5],
+			["Incoming message", "chat_inReplyMessageText", ["windowBackgroundWhite", "chat_inBubble"], 4.5],
+			["Incoming message", "chat_inForwardedNameText", ["windowBackgroundWhite", "chat_inBubble"], 2.5],
+			["Incoming message, selected", "chat_messageTextIn", ["windowBackgroundWhite", "chat_inBubbleSelected"], 4.5],
+			["Incoming message, text selected", "chat_messageTextIn", ["windowBackgroundWhite", "chat_inBubble", "chat_inTextSelectionHighlight"], 4.5],
+			["Outgoing message", "chat_messageTextOut", ["windowBackgroundWhite", "chat_outBubble"], 4.5],
+			["Outgoing message", "chat_messageLinkOut", ["windowBackgroundWhite", "chat_outBubble"], 2],
+			["Outgoing message", "chat_outTimeText", ["windowBackgroundWhite", "chat_outBubble"], 2],
+			["Outgoing message", "chat_outReplyNameText", ["windowBackgroundWhite", "chat_outBubble"], 2.5],
+			["Outgoing message", "chat_outSentCheckRead", ["windowBackgroundWhite", "chat_outBubble"], 2],
+			["Outgoing message, selected", "chat_messageTextOut", ["windowBackgroundWhite", "chat_outBubbleSelected"], 4],
+			["Incoming file", "chat_inFileNameText", ["windowBackgroundWhite", "chat_inBubble"], 2.5],
+			["Incoming file", "chat_inFileInfoText", ["windowBackgroundWhite", "chat_inBubble"], 2],
+			["Incoming file", "chat_inMediaIcon", ["windowBackgroundWhite", "chat_inBubble", "chat_inLoader"], 2],
+			["Outgoing file", "chat_outFileNameText", ["windowBackgroundWhite", "chat_outBubble"], 2.5],
+			["Outgoing file", "chat_outFileInfoText", ["windowBackgroundWhite", "chat_outBubble"], 2],
+			["Outgoing file", "chat_outMediaIcon", ["windowBackgroundWhite", "chat_outBubble", "chat_outLoader"], 2],
+			["Voice message", "chat_inVoiceSeekbarFill", ["windowBackgroundWhite", "chat_inBubble"], 2],
+			["Voice message", "chat_outVoiceSeekbarFill", ["windowBackgroundWhite", "chat_outBubble"], 2],
+			["Group chat", "avatar_nameInMessageRed", ["windowBackgroundWhite", "chat_inBubble"], 2],
+			["Group chat", "avatar_nameInMessageOrange", ["windowBackgroundWhite", "chat_inBubble"], 2],
+			["Group chat", "avatar_nameInMessageViolet", ["windowBackgroundWhite", "chat_inBubble"], 2],
+			["Group chat", "avatar_nameInMessageGreen", ["windowBackgroundWhite", "chat_inBubble"], 2],
+			["Group chat", "avatar_nameInMessageCyan", ["windowBackgroundWhite", "chat_inBubble"], 2],
+			["Group chat", "avatar_nameInMessageBlue", ["windowBackgroundWhite", "chat_inBubble"], 2],
+			["Group chat", "avatar_nameInMessagePink", ["windowBackgroundWhite", "chat_inBubble"], 2],
+			["Group chat", "chat_adminText", ["windowBackgroundWhite", "chat_inBubble"], 2],
+			["New messages line", "chat_unreadMessagesStartText", ["windowBackgroundWhite", "chat_unreadMessagesStartBackground"], 2.5],
+			["Message field", "chat_messagePanelText", ["windowBackgroundWhite", "chat_messagePanelBackground"], 4.5],
+			["Message field", "chat_messagePanelHint", ["windowBackgroundWhite", "chat_messagePanelBackground"], 2],
+			["Message field", "chat_messagePanelIcons", ["windowBackgroundWhite", "chat_messagePanelBackground"], 2],
+			["Message field", "chat_messagePanelSend", ["windowBackgroundWhite", "chat_messagePanelBackground"], 2],
+			["Pinned message", "chat_topPanelTitle", ["windowBackgroundWhite", "chat_topPanelBackground"], 2.5],
+			["Pinned message", "chat_topPanelMessage", ["windowBackgroundWhite", "chat_topPanelBackground"], 2.5],
+			["Bot keyboard", "chat_botKeyboardButtonText", ["chat_emojiPanelBackground", "chat_botKeyboardButtonBackground"], 4.5],
+			["Emoji and stickers", "chat_emojiPanelIcon", ["windowBackgroundWhite", "chat_emojiPanelBackground"], 2],
+			["Emoji and stickers", "chat_emojiPanelStickerSetName", ["windowBackgroundWhite", "chat_emojiPanelBackground"], 2],
+			["Emoji and stickers", "featuredStickers_buttonText", ["windowBackgroundWhite", "featuredStickers_addButton"], 2],
+			["Profile", "profile_title", ["windowBackgroundWhite"], 4.5],
+			["Profile", "profile_verifiedCheck", ["windowBackgroundWhite", "profile_verifiedBackground"], 2],
+			["Music player", "player_actionBarTitle", ["windowBackgroundWhite", "player_background"], 4.5],
+			["Music player", "player_button", ["windowBackgroundWhite", "player_background"], 2],
+			["Music player", "inappPlayerTitle", ["windowBackgroundWhite", "inappPlayerBackground"], 4.5],
+			["Article page", "windowBackgroundWhiteBlackText", ["iv_background"], 4.5],
+			["Group call", "voipgroup_nameText", ["voipgroup_actionBar", "voipgroup_listViewBackground"], 4.5],
+			["Group call", "voipgroup_lastSeenText", ["voipgroup_actionBar", "voipgroup_listViewBackground"], 2],
+			["Call bar", "returnToCallText", ["windowBackgroundWhite", "returnToCallBackground"], 2],
+			["Toast", "undo_infoColor", ["windowBackgroundWhite", "undo_background"], 4.5],
+			["Neutral button", "buttonNeutralText", ["windowBackgroundWhite", "buttonNeutral"], 4.5],
 		] as const) {
-			const contrast = screen.contrast(front, back, base);
-			if (contrast < least) weak.push(`${front} on ${back}: ${contrast.toFixed(2)}`);
+			if (screen.contrast(front, layers) < least) weak.push(`${place}: ${front} on ${layers.at(-1)}`);
 		}
-		expect(weak).toEqual([]);
+		expect(weak).toEqual(known);
 	});
 
-	it.each(["day.attheme", "night.attheme", "bluebubbles.attheme"])("%s stays readable on Desktop", async (name) => {
+	it.each([
+		["day.attheme", []],
+		["night.attheme", []],
+		["bluebubbles.attheme", []],
+		["access-granted.attheme", [
+			"Chat list: dialogsUnreadFg on dialogsUnreadBg",
+			"Chat list: dialogsVerifiedIconFg on dialogsVerifiedIconBg",
+			"Chat list, open chat: dialogsUnreadFgActive on dialogsUnreadBgActive",
+			"Dialog: activeButtonFg on activeButtonBg",
+			"Dialog, button hovered: activeButtonFgOver on activeButtonBgOver",
+			"Incoming file: historyFileInIconFg on msgFileInBg",
+			"Incoming file: historyFileInRadialFg on msgFileInBg",
+			"Incoming file, selected: historyFileInIconFgSelected on msgFileInBgSelected",
+			"Call bar: callBarFg on callBarBg",
+		]],
+	])("%s stays readable on Desktop", async (name, known) => {
 		const fixture = await Fixture.load();
 		const screen = new Screen(fixture.desktop, await fixture.toDesktop(name));
 		const weak: string[] = [];
-		for (const [front, back, base, least] of [
-			["windowFg", "windowBg", "windowBg", 4.5],
-			["windowSubTextFg", "windowBg", "windowBg", 2.5],
-			["windowActiveTextFg", "windowBg", "windowBg", 2.5],
-			["windowFgActive", "windowBgActive", "windowBg", 2],
-			["windowFgOver", "windowBgOver", "windowBg", 4.5],
-			["activeButtonFg", "activeButtonBg", "boxBg", 2],
-			["lightButtonFg", "lightButtonBg", "boxBg", 2.5],
-			["menuIconFg", "menuBg", "windowBg", 2],
-			["boxTextFg", "boxBg", "windowBg", 4.5],
-			["boxTitleFg", "boxBg", "windowBg", 4.5],
-			["titleFgActive", "titleBgActive", "windowBg", 4.5],
-			["titleButtonFg", "titleButtonBg", "windowBg", 2],
-			["dialogsNameFg", "dialogsBg", "windowBg", 4.5],
-			["dialogsTextFg", "dialogsBg", "windowBg", 2.5],
-			["dialogsNameFgActive", "dialogsBgActive", "windowBg", 2],
-			["dialogsTextFgActive", "dialogsBgActive", "windowBg", 2],
-			["dialogsUnreadFg", "dialogsUnreadBg", "windowBg", 2],
-			["dialogsUnreadFgActive", "dialogsUnreadBgActive", "windowBg", 2],
-			["searchedBarFg", "searchedBarBg", "windowBg", 2.5],
-			["historyTextInFg", "msgInBg", "windowBg", 4.5],
-			["historyTextOutFg", "msgOutBg", "windowBg", 4],
-			["historyTextOutFgSelected", "msgOutBgSelected", "windowBg", 4],
-			["msgInDateFg", "msgInBg", "windowBg", 2],
-			["msgOutDateFg", "msgOutBg", "windowBg", 2],
-			["msgInServiceFg", "msgInBg", "windowBg", 2.5],
-			["msgOutServiceFg", "msgOutBg", "windowBg", 2.5],
-			["msgInMonoFg", "msgInBg", "windowBg", 2.5],
-			["msgOutMonoFg", "msgOutBg", "windowBg", 2.5],
-			["historyFileInIconFg", "msgFileInBg", "msgInBg", 2],
-			["historyFileOutIconFg", "msgFileOutBg", "msgOutBg", 2],
-			["historyFileOutRadialFg", "msgFileOutBg", "msgOutBg", 2],
-			["historyFileOutIconFgSelected", "msgFileOutBgSelected", "msgOutBgSelected", 2],
-			["historyComposeAreaFg", "historyComposeAreaBg", "windowBg", 4.5],
-			["historyComposeIconFg", "historyComposeAreaBg", "windowBg", 2],
-			["emojiIconFg", "emojiPanBg", "windowBg", 2],
-			["botKbColor", "botKbBg", "windowBg", 4.5],
-			["sideBarTextFg", "sideBarBg", "windowBg", 2.5],
-			["sideBarTextFgActive", "sideBarBgActive", "windowBg", 2.5],
-			["toastFg", "toastBg", "windowBg", 4.5],
-			["groupCallMembersFg", "groupCallMembersBg", "groupCallBg", 4.5],
-			["callBarFg", "callBarBg", "windowBg", 2],
+		for (const [place, front, layers, least] of [
+			["Title bar", "titleFgActive", ["windowBg", "titleBg"], 4.5],
+			["Title bar", "titleFg", ["windowBg", "titleBg"], 2],
+			["Title bar", "titleButtonFg", ["windowBg", "titleBg"], 2],
+			["Title bar, button hovered", "titleButtonFgOver", ["windowBg", "titleBg", "titleButtonBgOver"], 2],
+			["Chat list", "dialogsNameFg", ["windowBg", "dialogsBg"], 4.5],
+			["Chat list", "dialogsTextFg", ["windowBg", "dialogsBg"], 2.5],
+			["Chat list", "dialogsTextFgService", ["windowBg", "dialogsBg"], 2.5],
+			["Chat list", "dialogsDraftFg", ["windowBg", "dialogsBg"], 2.5],
+			["Chat list", "dialogsDateFg", ["windowBg", "dialogsBg"], 2],
+			["Chat list", "dialogsSentIconFg", ["windowBg", "dialogsBg"], 2],
+			["Chat list", "dialogsMenuIconFg", ["windowBg", "dialogsBg"], 2],
+			["Chat list", "dialogsUnreadFg", ["windowBg", "dialogsBg", "dialogsUnreadBg"], 2],
+			["Chat list", "dialogsUnreadFg", ["windowBg", "dialogsBg", "dialogsUnreadBgMuted"], 1.5],
+			["Chat list", "dialogsVerifiedIconFg", ["windowBg", "dialogsBg", "dialogsVerifiedIconBg"], 2],
+			["Chat list, row hovered", "dialogsNameFgOver", ["windowBg", "dialogsBgOver"], 4.5],
+			["Chat list, row hovered", "dialogsTextFgOver", ["windowBg", "dialogsBgOver"], 2.5],
+			["Chat list, row hovered", "dialogsDateFgOver", ["windowBg", "dialogsBgOver"], 2],
+			["Chat list, open chat", "dialogsNameFgActive", ["windowBg", "dialogsBgActive"], 4.5],
+			["Chat list, open chat", "dialogsTextFgActive", ["windowBg", "dialogsBgActive"], 2.5],
+			["Chat list, open chat", "dialogsTextFgServiceActive", ["windowBg", "dialogsBgActive"], 2.5],
+			["Chat list, open chat", "dialogsDateFgActive", ["windowBg", "dialogsBgActive"], 2],
+			["Chat list, open chat", "dialogsUnreadFgActive", ["windowBg", "dialogsBgActive", "dialogsUnreadBgActive"], 2],
+			["Search", "windowFg", ["windowBg", "filterInputActiveBg"], 4.5],
+			["Search", "placeholderFg", ["windowBg", "filterInputInactiveBg"], 2],
+			["Search", "searchedBarFg", ["windowBg", "searchedBarBg"], 2.5],
+			["Folders bar", "sideBarTextFg", ["windowBg", "sideBarBg"], 2.5],
+			["Folders bar", "sideBarTextFgActive", ["windowBg", "sideBarBgActive"], 2.5],
+			["Folders bar", "sideBarIconFg", ["windowBg", "sideBarBg"], 2],
+			["Folders bar", "sideBarIconFgActive", ["windowBg", "sideBarBgActive"], 2],
+			["Folders bar", "sideBarBadgeFg", ["windowBg", "sideBarBg", "sideBarBadgeBg"], 2],
+			["Main menu", "windowBoldFg", ["windowBg", "mainMenuBg"], 4.5],
+			["Main menu", "windowSubTextFg", ["windowBg", "mainMenuBg"], 2.5],
+			["Settings", "windowFg", ["windowBg", "boxBg"], 4.5],
+			["Settings", "windowActiveTextFg", ["windowBg", "boxBg"], 2.5],
+			["Settings", "menuIconFg", ["windowBg", "boxBg"], 2],
+			["Settings, row hovered", "windowFgOver", ["windowBg", "windowBgOver"], 4.5],
+			["Settings, row hovered", "windowSubTextFgOver", ["windowBg", "windowBgOver"], 2],
+			["Settings, note between groups", "windowSubTextFg", ["windowBg", "boxDividerBg"], 2],
+			["Settings, switch", "windowBgActive", ["windowBg", "boxBg"], 2],
+			["Settings, switch", "checkboxFg", ["windowBg", "boxBg"], 1.5],
+			["Settings, slider", "sliderBgActive", ["windowBg", "boxBg"], 2],
+			["Dialog", "boxTextFg", ["windowBg", "boxBg"], 4.5],
+			["Dialog", "boxTitleFg", ["windowBg", "boxBg"], 4.5],
+			["Dialog", "boxTitleAdditionalFg", ["windowBg", "boxBg"], 2],
+			["Dialog", "boxTextFgError", ["windowBg", "boxBg"], 2.5],
+			["Dialog", "lightButtonFg", ["windowBg", "boxBg", "lightButtonBg"], 2.5],
+			["Dialog, button hovered", "lightButtonFgOver", ["windowBg", "boxBg", "lightButtonBgOver"], 2],
+			["Dialog", "attentionButtonFg", ["windowBg", "boxBg"], 2.5],
+			["Dialog", "activeButtonFg", ["windowBg", "boxBg", "activeButtonBg"], 2],
+			["Dialog, button hovered", "activeButtonFgOver", ["windowBg", "boxBg", "activeButtonBgOver"], 2],
+			["Dialog, text field", "activeLineFg", ["windowBg", "boxBg"], 2],
+			["Contacts", "contactsNameFg", ["windowBg", "contactsBg"], 4.5],
+			["Contacts", "contactsStatusFg", ["windowBg", "contactsBg"], 2.5],
+			["Contacts", "contactsStatusFgOnline", ["windowBg", "contactsBg"], 2],
+			["Contacts, row hovered", "contactsStatusFgOver", ["windowBg", "contactsBgOver"], 2],
+			["Right-click menu", "windowFg", ["windowBg", "menuBg"], 4.5],
+			["Right-click menu", "menuIconFg", ["windowBg", "menuBg"], 2],
+			["Right-click menu", "attentionButtonFg", ["windowBg", "menuBg"], 2.5],
+			["Right-click menu, row hovered", "windowFgOver", ["windowBg", "menuBg", "menuBgOver"], 4.5],
+			["Right-click menu, row hovered", "menuIconFgOver", ["windowBg", "menuBg", "menuBgOver"], 2],
+			["Chat header", "windowBoldFg", ["windowBg", "topBarBg"], 4.5],
+			["Chat header", "windowSubTextFg", ["windowBg", "topBarBg"], 2],
+			["Chat header", "menuIconFg", ["windowBg", "topBarBg"], 2],
+			["Pinned message", "windowActiveTextFg", ["windowBg", "historyPinnedBg"], 2.5],
+			["Pinned message", "historyComposeAreaFg", ["windowBg", "historyPinnedBg"], 4.5],
+			["Incoming message", "historyTextInFg", ["windowBg", "msgInBg"], 4.5],
+			["Incoming message", "historyLinkInFg", ["windowBg", "msgInBg"], 2],
+			["Incoming message", "msgInDateFg", ["windowBg", "msgInBg"], 2],
+			["Incoming message", "msgInServiceFg", ["windowBg", "msgInBg"], 2.5],
+			["Incoming message", "msgInReplyBarColor", ["windowBg", "msgInBg"], 2],
+			["Incoming message", "msgInMonoFg", ["windowBg", "msgInBg"], 2.5],
+			["Incoming message, selected", "historyTextInFgSelected", ["windowBg", "msgInBgSelected"], 4.5],
+			["Incoming message, selected", "msgInDateFgSelected", ["windowBg", "msgInBgSelected"], 1.5],
+			["Outgoing message", "historyTextOutFg", ["windowBg", "msgOutBg"], 4],
+			["Outgoing message", "historyLinkOutFg", ["windowBg", "msgOutBg"], 2],
+			["Outgoing message", "msgOutDateFg", ["windowBg", "msgOutBg"], 2],
+			["Outgoing message", "msgOutServiceFg", ["windowBg", "msgOutBg"], 2.5],
+			["Outgoing message", "msgOutReplyBarColor", ["windowBg", "msgOutBg"], 2],
+			["Outgoing message", "msgOutMonoFg", ["windowBg", "msgOutBg"], 2.5],
+			["Outgoing message", "historyOutIconFg", ["windowBg", "msgOutBg"], 2],
+			["Outgoing message, selected", "historyTextOutFgSelected", ["windowBg", "msgOutBgSelected"], 4],
+			["Outgoing message, selected", "msgOutDateFgSelected", ["windowBg", "msgOutBgSelected"], 1.5],
+			["Incoming file", "historyFileNameInFg", ["windowBg", "msgInBg"], 2.5],
+			["Incoming file", "mediaInFg", ["windowBg", "msgInBg"], 2],
+			["Incoming file", "historyFileInIconFg", ["windowBg", "msgInBg", "msgFileInBg"], 2],
+			["Incoming file", "historyFileInRadialFg", ["windowBg", "msgInBg", "msgFileInBg"], 2],
+			["Incoming file, selected", "historyFileInIconFgSelected", ["windowBg", "msgInBgSelected", "msgFileInBgSelected"], 1.5],
+			["Outgoing file", "historyFileNameOutFg", ["windowBg", "msgOutBg"], 2.5],
+			["Outgoing file", "mediaOutFg", ["windowBg", "msgOutBg"], 2],
+			["Outgoing file", "historyFileOutIconFg", ["windowBg", "msgOutBg", "msgFileOutBg"], 2],
+			["Outgoing file", "historyFileOutRadialFg", ["windowBg", "msgOutBg", "msgFileOutBg"], 2],
+			["Outgoing file, selected", "historyFileOutIconFgSelected", ["windowBg", "msgOutBgSelected", "msgFileOutBgSelected"], 2],
+			["Voice message", "msgWaveformInActive", ["windowBg", "msgInBg"], 2],
+			["Voice message", "msgWaveformInInactive", ["windowBg", "msgInBg"], 1.2],
+			["Voice message", "msgWaveformOutActive", ["windowBg", "msgOutBg"], 2],
+			["Voice message", "msgWaveformOutInactive", ["windowBg", "msgOutBg"], 1.2],
+			["Group chat", "historyPeer1NameFg", ["windowBg", "msgInBg"], 2],
+			["Group chat", "historyPeer2NameFg", ["windowBg", "msgInBg"], 2],
+			["Group chat", "historyPeer4NameFg", ["windowBg", "msgInBg"], 2],
+			["Group chat", "historyPeer5NameFg", ["windowBg", "msgInBg"], 2],
+			["Group chat", "historyPeer6NameFg", ["windowBg", "msgInBg"], 2],
+			["Group chat", "historyPeer7NameFg", ["windowBg", "msgInBg"], 2],
+			["Group chat", "historyPeer8NameFg", ["windowBg", "msgInBg"], 2],
+			["Group chat", "rankAdminFg", ["windowBg", "msgInBg"], 2],
+			["Group chat", "rankOwnerFg", ["windowBg", "msgInBg"], 2],
+			["New messages line", "historyUnreadBarFg", ["windowBg", "historyUnreadBarBg"], 2.5],
+			["Scroll down button", "historyToDownFg", ["windowBg", "historyToDownBg"], 2],
+			["Message field", "historyComposeAreaFg", ["windowBg", "historyComposeAreaBg"], 4.5],
+			["Message field", "placeholderFg", ["windowBg", "historyComposeAreaBg"], 2],
+			["Message field", "historyComposeIconFg", ["windowBg", "historyComposeAreaBg"], 2],
+			["Message field", "historySendIconFg", ["windowBg", "historyComposeAreaBg"], 2],
+			["Message field", "historyReplyIconFg", ["windowBg", "historyComposeAreaBg"], 2],
+			["Emoji and stickers", "emojiIconFg", ["windowBg", "emojiPanBg"], 2],
+			["Emoji and stickers", "emojiPanHeaderFg", ["windowBg", "emojiPanBg"], 2],
+			["Emoji and stickers", "windowActiveTextFg", ["windowBg", "emojiPanBg"], 2],
+			["Bot keyboard", "botKbColor", ["windowBg", "botKbBg"], 4.5],
+			["Music player", "mediaPlayerActiveFg", ["windowBg", "mediaPlayerBg"], 2],
+			["Music player", "windowFg", ["windowBg", "mediaPlayerBg"], 4.5],
+			["Photo viewer", "mediaviewCaptionFg", ["mediaviewBg", "mediaviewCaptionBg"], 4.5],
+			["Photo viewer", "mediaviewControlFg", ["mediaviewBg"], 2.5],
+			["Photo viewer, menu", "mediaviewMenuFg", ["mediaviewBg", "mediaviewMenuBg"], 4.5],
+			["Article page", "windowFg", ["windowBg"], 4.5],
+			["Article page", "windowSubTextFg", ["windowBg"], 2.5],
+			["Article page", "windowActiveTextFg", ["windowBg"], 2.5],
+			["Call", "callNameFg", ["callBgOpaque"], 4.5],
+			["Call", "callStatusFg", ["callBgOpaque"], 2.5],
+			["Call", "callIconFg", ["callBgOpaque", "callAnswerBg"], 1.5],
+			["Call", "callIconFg", ["callBgOpaque", "callHangupBg"], 2],
+			["Group call", "groupCallMembersFg", ["groupCallBg", "groupCallMembersBg"], 4.5],
+			["Group call", "groupCallMemberInactiveStatus", ["groupCallBg", "groupCallMembersBg"], 2],
+			["Group call", "groupCallMemberActiveStatus", ["groupCallBg", "groupCallMembersBg"], 2],
+			["Call bar", "callBarFg", ["windowBg", "callBarBg"], 2],
+			["Call bar", "callBarFg", ["windowBg", "callBarBgMuted"], 2],
+			["Notification", "dialogsNameFg", ["windowBg", "notificationBg"], 4.5],
+			["Toast", "toastFg", ["windowBg", "toastBg"], 4.5],
+			["Tooltip", "tooltipFg", ["windowBg", "tooltipBg"], 4.5],
 		] as const) {
-			const contrast = screen.contrast(front, back, base);
-			if (contrast < least) weak.push(`${front} on ${back}: ${contrast.toFixed(2)}`);
+			if (screen.contrast(front, layers) < least) weak.push(`${place}: ${front} on ${layers.at(-1)}`);
 		}
-		expect(weak).toEqual([]);
+		for (const [place, front, bubble] of [["Incoming code block", "msgInMonoFg", "msgInBg"], ["Outgoing code block", "msgOutMonoFg", "msgOutBg"]] as const) {
+			if (screen.contrastInCode(front, ["windowBg", bubble]) < 2.5) weak.push(`${place}: ${front} on ${bubble}`);
+		}
+		expect(weak).toEqual(known);
+	});
+
+	it("gives one source to the surfaces Desktop paints side by side as one", async () => {
+		const { table } = await Fixture.load();
+		const names = ["windowBg", "dialogsBg", "titleBg", "sideBarBgActive", "mainMenuBg", "boxBg", "contactsBg", "lightButtonBg", "topBarBg"];
+		expect(new Set(names.map(name => Fixture.source(table.desktop, name)))).toEqual(new Set(["windowBackgroundWhite"]));
+	});
+
+	it.each(["day.attheme", "night.attheme", "bluebubbles.attheme", "access-granted.attheme"])("%s fills every surface Desktop paints with nothing underneath", async (name) => {
+		const fixture = await Fixture.load();
+		const screen = new Screen(fixture.desktop, await fixture.toDesktop(name));
+		const names = ["windowBg", "dialogsBg", "dialogsBgOver", "dialogsBgActive", "sideBarBg", "sideBarBgActive", "titleBg", "topBarBg", "boxBg", "menuBg", "emojiPanBg", "historyComposeAreaBg"];
+		expect(names.filter(name => !screen.opaque(name))).toEqual([]);
+	});
+});
+
+describe("Exact result", () => {
+	function listing(colors: ReadonlyMap<string, Color>): string {
+		return `${[...colors].map(([name, color]) => `${name} ${(Argb.fromColor(color) >>> 0).toString(16).padStart(8, "0")}`).sort().join("\n")}\n`;
+	}
+
+	it.each(["day.attheme", "night.attheme", "bluebubbles.attheme", "access-granted.attheme"])("%s gives the approved Desktop colors", async (name) => {
+		const fixture = await Fixture.load();
+		await expect(listing(await fixture.toDesktop(name))).toMatchFileSnapshot(`./fixtures/approved/${name}.txt`);
+	});
+
+	it.each(["day-custom-base.tdesktop-theme", "night-custom-base.tdesktop-theme", "access-granted.tdesktop-theme"])("%s gives the approved Android colors", async (name) => {
+		const fixture = await Fixture.load();
+		await expect(listing(await fixture.toAndroid(name))).toMatchFileSnapshot(`./fixtures/approved/${name}.txt`);
 	});
 });

@@ -3204,7 +3204,7 @@
 		},
 		{
 			"target": "lightButtonBg",
-			"source": "dialogBackground"
+			"source": "windowBackgroundWhite"
 		},
 		{
 			"target": "lightButtonBgOver",
@@ -3392,7 +3392,7 @@
 		},
 		{
 			"target": "titleBg",
-			"source": null
+			"source": "windowBackgroundWhite"
 		},
 		{
 			"target": "titleBgActive",
@@ -3504,11 +3504,11 @@
 		},
 		{
 			"target": "boxBg",
-			"source": "dialogBackground"
+			"source": "windowBackgroundWhite"
 		},
 		{
 			"target": "boxTextFg",
-			"source": "dialogTextBlack"
+			"source": "windowBackgroundWhiteBlackText"
 		},
 		{
 			"target": "boxTextFgGood",
@@ -3520,7 +3520,7 @@
 		},
 		{
 			"target": "boxTitleFg",
-			"source": "dialogTextBlack"
+			"source": "windowBackgroundWhiteBlackText"
 		},
 		{
 			"target": "boxSearchBg",
@@ -3528,7 +3528,7 @@
 		},
 		{
 			"target": "boxTitleAdditionalFg",
-			"source": "dialogTextGray3"
+			"source": "windowBackgroundWhiteGrayText"
 		},
 		{
 			"target": "boxTitleCloseFg",
@@ -3556,7 +3556,7 @@
 		},
 		{
 			"target": "contactsBg",
-			"source": "dialogBackground"
+			"source": "windowBackgroundWhite"
 		},
 		{
 			"target": "contactsBgOver",
@@ -3636,11 +3636,11 @@
 		},
 		{
 			"target": "dialogsMenuIconFg",
-			"source": "actionBarDefaultIcon"
+			"source": "windowBackgroundWhiteGrayIcon"
 		},
 		{
 			"target": "dialogsMenuIconFgOver",
-			"source": "actionBarDefaultIcon"
+			"source": "windowBackgroundWhiteGrayIcon"
 		},
 		{
 			"target": "dialogsBg",
@@ -3776,11 +3776,11 @@
 		},
 		{
 			"target": "dialogsBgActive",
-			"source": "featuredStickers_addButton"
+			"source": "graySection"
 		},
 		{
 			"target": "dialogsNameFgActive",
-			"source": null
+			"source": "chats_name"
 		},
 		{
 			"target": "dialogsChatIconFgActive",
@@ -3788,51 +3788,51 @@
 		},
 		{
 			"target": "dialogsDateFgActive",
-			"source": null
+			"source": "chats_date"
 		},
 		{
 			"target": "dialogsTextFgActive",
-			"source": null
+			"source": "chats_message"
 		},
 		{
 			"target": "dialogsTextFgServiceActive",
-			"source": null
+			"source": "chats_nameMessage"
 		},
 		{
 			"target": "dialogsDraftFgActive",
-			"source": "featuredStickers_buttonText"
+			"source": "chats_draft"
 		},
 		{
 			"target": "dialogsVerifiedIconBgActive",
-			"source": null
+			"source": "chats_verifiedBackground"
 		},
 		{
 			"target": "dialogsVerifiedIconFgActive",
-			"source": null
+			"source": "chats_verifiedCheck"
 		},
 		{
 			"target": "dialogsSendingIconFgActive",
-			"source": "featuredStickers_buttonText"
+			"source": "chats_sentClock"
 		},
 		{
 			"target": "dialogsSentIconFgActive",
-			"source": null
+			"source": "chats_sentReadCheck"
 		},
 		{
 			"target": "dialogsUnreadBgActive",
-			"source": null
+			"source": "chats_unreadCounter"
 		},
 		{
 			"target": "dialogsUnreadBgMutedActive",
-			"source": null
+			"source": "chats_unreadCounterMuted"
 		},
 		{
 			"target": "dialogsUnreadFgActive",
-			"source": null
+			"source": "chats_unreadCounterText"
 		},
 		{
 			"target": "dialogsOnlineBadgeFgActive",
-			"source": "featuredStickers_buttonText"
+			"source": "chats_onlineCircle"
 		},
 		{
 			"target": "dialogsScamFgActive",
@@ -3844,7 +3844,7 @@
 		},
 		{
 			"target": "dialogsRippleBgActive",
-			"source": null
+			"source": "actionBarActionModeDefaultSelector"
 		},
 		{
 			"target": "searchedBarBg",
@@ -3872,7 +3872,7 @@
 		},
 		{
 			"target": "topBarBg",
-			"source": "actionBarDefault"
+			"source": "windowBackgroundWhite"
 		},
 		{
 			"target": "emojiPanBg",
@@ -4756,7 +4756,7 @@
 		},
 		{
 			"target": "mainMenuBg",
-			"source": "chats_menuBackground"
+			"source": "windowBackgroundWhite"
 		},
 		{
 			"target": "mainMenuCoverBg",
@@ -5260,7 +5260,7 @@
 		},
 		{
 			"target": "sideBarBgActive",
-			"source": "actionBarDefault"
+			"source": "windowBackgroundWhite"
 		},
 		{
 			"target": "sideBarBgRipple",

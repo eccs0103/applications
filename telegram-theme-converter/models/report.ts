@@ -17,6 +17,11 @@ export class Report {
 		this.#outcomes.set(key, outcome);
 	}
 
+	revise(key: string, outcome: KeyOutcome): void {
+		if (!this.#outcomes.has(key)) throw new ReferenceError(`Key '${key}' is not recorded in this report`);
+		this.#outcomes.set(key, outcome);
+	}
+
 	keysBy(outcome: KeyOutcome): string[] {
 		const keys: string[] = [];
 		for (const [key, recorded] of this.#outcomes) {

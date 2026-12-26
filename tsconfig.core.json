@@ -42,6 +42,7 @@
 		"telegram-theme-converter/services/palette-writer.ts",
 		"telegram-theme-converter/services/picture-writer.ts",
 		"telegram-theme-converter/services/vocabulary-service.ts",
-		"telegram-theme-converter/services/wallpaper-painter.ts"
+		"telegram-theme-converter/services/wallpaper-painter.ts",
+		"telegram-theme-converter/services/code-text.ts"
 	]
 }
