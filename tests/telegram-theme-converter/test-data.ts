@@ -9,7 +9,7 @@ import { ServerCodec } from "../../telegram-theme-converter/services/server-code
 
 //#region Test data
 export class TestData {
-	static #fixtures: URI = new URI("./fixtures/", import.meta.url);
+	static #fixtures: URI = new URI("./", import.meta.url);
 	static #data: URI = new URI("../../resources/data/", import.meta.url);
 	static #rules: string = "telegram-conversion-rules.json";
 	static #wallpaper: Uint8Array = new Uint8Array([

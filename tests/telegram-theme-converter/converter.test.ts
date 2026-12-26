@@ -292,6 +292,21 @@ describe("Converter", () => {
 		}
 	});
 
+	it.each([
+		["a selected bubble that hides the letters", "#ffffff", "#202020", "#f0f0f0", true],
+		["a selected bubble that keeps them readable", "#ffffff", "#1e2321", "#226446", false],
+		["a normal bubble that hides them even more", "#ffffff", "#ffffff", "#dddddd", false],
+	])("shows a selected message as a normal one on Android only where that helps: %s", async (_, text, bubble, selected, plain) => {
+		const { converter } = await Fixture.load();
+		const lines = ["In", "Out"].flatMap(side => [`historyText${side}Fg: ${text};`, `msg${side}Bg: ${bubble};`, `msg${side}BgSelected: ${selected};`, `msg${side}DateFg: #808080;`, `msg${side}DateFgSelected: #101010;`]);
+		const { theme, report } = converter.desktopToAndroid(await DesktopTheme.parse(TestData.codec.encode(lines.join("\n")), TestData.codec));
+		for (const [side, name] of [["in", "msgInBgSelected"], ["out", "msgOutBgSelected"]]) {
+			expect(value(theme.colors, `chat_${side}BubbleSelected`)).toBe(Argb.fromColor(Color.parse(plain ? bubble : selected)));
+			expect(value(theme.colors, `chat_${side}TimeSelectedText`)).toBe(Argb.fromColor(Color.parse(plain ? "#808080" : "#101010")));
+			expect(report.keysBy(KeyOutcome.dropped).includes(name), name).toBe(plain);
+		}
+	});
+
 	it("leaves the service bubble to Desktop when Android computes it from the wallpaper", async () => {
 		const { converter } = await Fixture.load();
 		const { theme, report } = await converter.androidToDesktop(new AndroidTheme(new Map(), null), TestData.codec);
@@ -365,8 +380,6 @@ describe("Every screen", () => {
 		["day-custom-base.tdesktop-theme", []],
 		["night-custom-base.tdesktop-theme", []],
 		["access-granted.tdesktop-theme", [
-			"Incoming message, selected: chat_messageTextIn on chat_inBubbleSelected",
-			"Outgoing message, selected: chat_messageTextOut on chat_outBubbleSelected",
 			"Profile: profile_verifiedCheck on profile_verifiedBackground",
 		]],
 	])("%s stays readable on Android", async (name, known) => {
@@ -424,6 +437,7 @@ describe("Every screen", () => {
 			["Incoming message", "chat_inReplyMessageText", ["windowBackgroundWhite", "chat_inBubble"], 4.5],
 			["Incoming message", "chat_inForwardedNameText", ["windowBackgroundWhite", "chat_inBubble"], 2.5],
 			["Incoming message, selected", "chat_messageTextIn", ["windowBackgroundWhite", "chat_inBubbleSelected"], 4.5],
+			["Incoming message, selected", "chat_inTimeSelectedText", ["windowBackgroundWhite", "chat_inBubbleSelected"], 1.5],
 			["Incoming message, text selected", "chat_messageTextIn", ["windowBackgroundWhite", "chat_inBubble", "chat_inTextSelectionHighlight"], 4.5],
 			["Outgoing message", "chat_messageTextOut", ["windowBackgroundWhite", "chat_outBubble"], 4.5],
 			["Outgoing message", "chat_messageLinkOut", ["windowBackgroundWhite", "chat_outBubble"], 2],
@@ -431,6 +445,7 @@ describe("Every screen", () => {
 			["Outgoing message", "chat_outReplyNameText", ["windowBackgroundWhite", "chat_outBubble"], 2.5],
 			["Outgoing message", "chat_outSentCheckRead", ["windowBackgroundWhite", "chat_outBubble"], 2],
 			["Outgoing message, selected", "chat_messageTextOut", ["windowBackgroundWhite", "chat_outBubbleSelected"], 4],
+			["Outgoing message, selected", "chat_outTimeSelectedText", ["windowBackgroundWhite", "chat_outBubbleSelected"], 1.5],
 			["Incoming file", "chat_inFileNameText", ["windowBackgroundWhite", "chat_inBubble"], 2.5],
 			["Incoming file", "chat_inFileInfoText", ["windowBackgroundWhite", "chat_inBubble"], 2],
 			["Incoming file", "chat_inMediaIcon", ["windowBackgroundWhite", "chat_inBubble", "chat_inLoader"], 2],
@@ -661,11 +676,11 @@ describe("Exact result", () => {
 
 	it.each(["day.attheme", "night.attheme", "bluebubbles.attheme", "access-granted.attheme"])("%s gives the approved Desktop colors", async (name) => {
 		const fixture = await Fixture.load();
-		await expect(listing(await fixture.toDesktop(name))).toMatchFileSnapshot(`./fixtures/approved/${name}.txt`);
+		await expect(listing(await fixture.toDesktop(name))).toMatchFileSnapshot(`./${name}.txt`);
 	});
 
 	it.each(["day-custom-base.tdesktop-theme", "night-custom-base.tdesktop-theme", "access-granted.tdesktop-theme"])("%s gives the approved Android colors", async (name) => {
 		const fixture = await Fixture.load();
-		await expect(listing(await fixture.toAndroid(name))).toMatchFileSnapshot(`./fixtures/approved/${name}.txt`);
+		await expect(listing(await fixture.toAndroid(name))).toMatchFileSnapshot(`./${name}.txt`);
 	});
 });

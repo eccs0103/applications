@@ -9,7 +9,7 @@ import { AndroidTheme } from "../models/android-theme.js";
 import { DesktopTheme } from "../models/desktop-theme.js";
 import { Report, KeyOutcome } from "../models/report.js";
 import { WallpaperPainter } from "./wallpaper-painter.js";
-import { CodeText } from "./code-text.js";
+import { Readability } from "./readability.js";
 import { type Codec } from "./codec.js";
 
 //#region Converter
@@ -62,7 +62,7 @@ export class Converter {
 
 	async androidToDesktop(source: Readonly<AndroidTheme>, codec: Codec): Promise<ConversionResult<DesktopTheme>> {
 		const { colors, report } = this.#convert(source.colors, this.#androidVocabulary, this.#ruleTable.desktop);
-		for (const name of CodeText.hidden(colors)) {
+		for (const name of Readability.hiddenCode(colors)) {
 			colors.delete(name);
 			report.revise(name, KeyOutcome.defaulted);
 		}
@@ -72,7 +72,13 @@ export class Converter {
 	}
 
 	desktopToAndroid(source: Readonly<DesktopTheme>): ConversionResult<AndroidTheme> {
-		const { colors, report } = this.#convert(source.colors, this.#desktopVocabulary, this.#ruleTable.android);
+		const vocabulary = this.#desktopVocabulary;
+		const rules = this.#ruleTable.android;
+		const plain = Readability.plainSelection(source.colors, vocabulary, rules);
+		const { colors, report } = this.#convert(new Map([...source.colors, ...plain]), vocabulary, rules);
+		for (const name of plain.keys()) {
+			if (source.colors.has(name)) report.record(name, KeyOutcome.dropped);
+		}
 		return { theme: new AndroidTheme(colors, source.wallpaper), report };
 	}
 }
