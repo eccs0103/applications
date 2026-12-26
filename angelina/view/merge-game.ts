@@ -48,21 +48,23 @@ class Fusion {
 	}
 
 	update(seconds: number): boolean {
+		const first = this.#first;
+		const second = this.#second;
 		const { point } = this;
 		const clock = this.#clock + seconds;
 		this.#clock = clock;
 		const part = min(1, clock / Fusion.#time);
 		const angle = this.#angle;
 		const reach = this.#gap / 2 * (1 - 0.62 * part * part);
-		for (const [toy, side] of [[this.#first, -1], [this.#second, 1]] as const) {
+		for (const [toy, side] of [[first, -1], [second, 1]] as const) {
 			toy.place(point.x + cos(angle) * reach * side, point.y + sin(angle) * reach * side, toy.body.angle);
 			toy.press(side < 0 ? angle : angle + PI, 0.26 * part);
 			toy.cheer(0.2);
 			toy.update(seconds, point);
 		}
 		if (part < 1) return true;
-		this.#first.remove();
-		this.#second.remove();
+		first.remove();
+		second.remove();
 		return false;
 	}
 }
@@ -84,6 +86,7 @@ class Loot {
 	}
 
 	update(seconds: number, slot: DOMPoint, gLayer: SVGGElement): void {
+		const speedX = this.#speedX;
 		const toy = this.#toy;
 		const wait = this.#wait - seconds;
 		this.#wait = wait;
@@ -92,7 +95,7 @@ class Loot {
 		const angle = toy.body.angle;
 		if (wait > 0) {
 			this.#speedY += 1500 * seconds;
-			toy.place((toy.x + this.#speedX * seconds).clamp(toy.radius, MergeBox.width - toy.radius), toy.y + this.#speedY * seconds, angle + this.#speedX * 0.02 * seconds);
+			toy.place((toy.x + speedX * seconds).clamp(toy.radius, MergeBox.width - toy.radius), toy.y + this.#speedY * seconds, angle + speedX * 0.02 * seconds);
 		} else {
 			const mix = 1 - exp(-this.#pull * seconds);
 			toy.place(toy.x + (slot.x - toy.x) * mix, toy.y + (slot.y - toy.y) * mix, angle * (1 - mix));
@@ -221,8 +224,7 @@ export class MergeGame extends EventTarget {
 	}
 
 	#point(event: PointerEvent): number {
-		const matrix = this.#svgToybox.getScreenCTM();
-		if (matrix === null) throw new ReferenceError("The toy box is not visible");
+		const matrix = ReferenceError.suppress(this.#svgToybox.getScreenCTM(), "The toy box is not visible");
 		const { x } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
 		return MergeBox.fit(x, this.#box.held);
 	}
@@ -476,9 +478,10 @@ export class MergeGame extends EventTarget {
 	}
 
 	#shine(seconds: number): void {
+		const cat = this.#cat;
 		const star = this.#star;
 		if (star === null) return;
-		if (star.update(seconds, new DOMPoint(this.#cat.x, this.#cat.y))) return;
+		if (star.update(seconds, new DOMPoint(cat.x, cat.y))) return;
 		this.#star = null;
 		this.#sound.play(Tone.sparkle, 1.6);
 		const gWish = this.#part("wishes").querySelector(`g[display="none"]`);
@@ -486,6 +489,7 @@ export class MergeGame extends EventTarget {
 	}
 
 	#live(seconds: number, sight: DOMPoint): void {
+		const cat = this.#cat;
 		const box = this.#box;
 		const world = this.#world;
 		const { alarm } = box;
@@ -504,9 +508,9 @@ export class MergeGame extends EventTarget {
 		const near = ((edge - top) / 64).clamp(0, 1) * 0.35;
 		const pulse = 0.72 + 0.28 * sin(this.#clock * (5 + alarm * 14));
 		this.#gAlarm.setAttribute("opacity", (max(near, min(1, alarm * 1.6)) * pulse).toFixed(2));
-		if (this.#cat.raids || !box.update(seconds, top, world.count)) return;
+		if (cat.raids || !box.update(seconds, top, world.count)) return;
 		this.#wish = false;
-		this.#cat.raid();
+		cat.raid();
 		this.#sound.play(Tone.hiss);
 	}
 

@@ -30,6 +30,7 @@ class Spark {
 	}
 
 	update(seconds: number): boolean {
+		const element = this.#element;
 		const age = this.#age + seconds;
 		this.#age = age;
 		const life = this.#life;
@@ -40,9 +41,9 @@ class Spark {
 		this.#x += this.#speedX * seconds;
 		this.#y += speedY * seconds;
 		const size = this.#size * min(1, age * 14) * (1 - (age / life) ** 3);
-		this.#element.setAttribute("transform", `translate(${this.#x.toFixed(1)} ${this.#y.toFixed(1)}) rotate(${(age * this.#spin).toFixed(0)}) scale(${max(0, size).toFixed(3)})`);
+		element.setAttribute("transform", `translate(${this.#x.toFixed(1)} ${this.#y.toFixed(1)}) rotate(${(age * this.#spin).toFixed(0)}) scale(${max(0, size).toFixed(3)})`);
 		if (age < life) return true;
-		this.#element.remove();
+		element.remove();
 		return false;
 	}
 }

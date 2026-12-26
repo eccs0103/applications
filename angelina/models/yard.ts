@@ -161,9 +161,7 @@ export class Yard {
 
 	chain(name: string): Chain {
 		if (name === "sky" && this.dark) return this.#cosmos;
-		const chain = this.#chains.get(name);
-		if (chain === undefined) throw new ReferenceError(`Unknown thing '${name}' in the yard`);
-		return chain;
+		return ReferenceError.suppress(this.#chains.get(name), `Unknown thing '${name}' in the yard`);
 	}
 
 	hit(name: string): Step {

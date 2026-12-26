@@ -354,8 +354,7 @@ export class FightGame extends EventTarget {
 	}
 
 	#aim(event: PointerEvent): Point {
-		const matrix = this.#svgClearing.getScreenCTM();
-		if (matrix === null) throw new ReferenceError("The clearing is not visible");
+		const matrix = ReferenceError.suppress(this.#svgClearing.getScreenCTM(), "The clearing is not visible");
 		return new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
 	}
 	//#endregion
@@ -593,13 +592,14 @@ export class FightGame extends EventTarget {
 	}
 
 	async #melt(): Promise<void> {
+		const engine = this.#engine;
 		const fight = this.#fight;
 		await Promise.asTimeout(2600);
-		if (fight !== this.#fight || !this.#engine.launched) return;
+		if (fight !== this.#fight || !engine.launched) return;
 		const girl = this.#girl;
 		girl.look(new DOMPoint(fight.rival(Fur.ginger).spot.x, fight.field.girl.y));
 		this.#sound.play(Tone.purr);
-		while (fight === this.#fight && this.#engine.launched) {
+		while (fight === this.#fight && engine.launched) {
 			void girl.feel(Mood.glad, 1500);
 			await Promise.asTimeout(1000);
 		}

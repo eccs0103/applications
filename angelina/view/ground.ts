@@ -23,8 +23,9 @@ class Sprout {
 	}
 
 	tickle(speed: number): void {
-		this.#joint.swing(speed);
-		this.#joint.squash(2);
+		const joint = this.#joint;
+		joint.swing(speed);
+		joint.squash(2);
 	}
 
 	async leave(): Promise<void> {

@@ -8,7 +8,7 @@ import { type MergeGame } from "./merge-game.js";
 const { min, max } = Math;
 
 //#region Errand
-export class Errand {
+class Errand {
 	#name: string;
 	#taps: number;
 	#goal: Find | null;
@@ -30,11 +30,13 @@ export class Errand {
 	}
 
 	get limit(): number {
-		return this.#goal === null ? this.#taps : this.#taps + 6;
+		const taps = this.#taps;
+		return this.#goal === null ? taps : taps + 6;
 	}
 
 	done(taps: number, finds: ReadonlySet<Find>): boolean {
-		return taps >= this.#taps && (this.#goal === null || finds.has(this.#goal));
+		const goal = this.#goal;
+		return taps >= this.#taps && (goal === null || finds.has(goal));
 	}
 }
 //#endregion
@@ -222,7 +224,7 @@ export class Autoplay extends EventTarget {
 	}
 
 	async #enter(name: string, dialog: string): Promise<boolean> {
-		const opened = () => document.querySelector(`dialog#${dialog}:modal`) !== null;
+		const opened = (): boolean => document.querySelector(`dialog#${dialog}:modal`) !== null;
 		for (let taps = 0; taps < 8 && !opened(); taps++) {
 			await this.#tap(`g#${name}`);
 			await this.#until(opened, 3200);
@@ -286,8 +288,8 @@ export class Autoplay extends EventTarget {
 		this.#write("The album");
 		await this.#tap("button#garland");
 		await this.#wait(1500);
-		const ulPages = document.querySelector("dialog#album li.found")?.parentElement;
-		for (const liPage of ulPages?.children ?? []) {
+		const olPages = document.querySelector("dialog#album li.found")?.parentElement;
+		for (const liPage of olPages?.children ?? []) {
 			liPage.scrollIntoView({ block: "center", behavior: "smooth" });
 			await this.#wait(350);
 		}

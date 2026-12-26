@@ -114,12 +114,13 @@ class Panel {
 	}
 
 	draw(box: DOMRect, drift: Drift): void {
+		const corner = Panel.#corner;
 		const { width, height } = box;
 		const side = this.#side;
 		const from = max(0, (side + 1) * width / 3 - 0.5);
 		const to = min(width, (side + 2) * width / 3 + 0.5);
-		const left = side < 0 ? Panel.#corner : 0;
-		const right = side > 0 ? Panel.#corner : 0;
+		const left = side < 0 ? corner : 0;
+		const right = side > 0 ? corner : 0;
 		const sheet = `M${from + left} 0H${to - right}Q${to} 0 ${to} ${right}V${height - right}Q${to} ${height} ${to - right} ${height}H${from + left}Q${from} ${height} ${from} ${height - left}V${left}Q${from} 0 ${from + left} 0Z`;
 		const gPanel = this.#gPanel;
 		gPanel.getElement(SVGPathElement, "path.sheet").setAttribute("d", sheet);
@@ -306,7 +307,8 @@ class Card {
 	}
 
 	#carry(): void {
-		const { x, y } = this.#seat;
+		const seat = this.#seat;
+		const { x, y } = seat;
 		const { width, height } = this.#box;
 		const scale = x / 38;
 		const leave = this.#leave;
@@ -317,9 +319,9 @@ class Card {
 		const down = y + (height / 2 - y) * leave - sin(leave * PI) * 34 - fall * 96 + this.#hop.value + 19 * scale;
 		const tip = this.#tip.value - fall * 24 + leave * 360;
 		Card.#put(this.#gTrophy, new DOMPoint(across, down), `rotate(${tip.toFixed(2)} 0 ${-19 * size}) scale(${(size * (1 + press) * 38 / 512).toFixed(4)} ${(size * (1 - press) * 38 / 512).toFixed(4)}) translate(-256 -512)`);
-		Card.#put(this.#gMedal, this.#seat, `scale(${((1 + press * 0.25) * scale).toFixed(3)})`);
+		Card.#put(this.#gMedal, seat, `scale(${((1 + press * 0.25) * scale).toFixed(3)})`);
 		const aura = max(0, this.#aura.value) * (0.7 + this.#grade * 0.12);
-		Card.#put(this.#gRays, this.#seat, `rotate(${(this.#age * 14).toFixed(2)}) scale(${aura.toFixed(3)})`);
+		Card.#put(this.#gRays, seat, `rotate(${(this.#age * 14).toFixed(2)}) scale(${aura.toFixed(3)})`);
 	}
 
 	#spawn(layer: SVGGElement, point: DOMPoint, names: readonly string[]): Flake {

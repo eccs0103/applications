@@ -46,18 +46,20 @@ class Fleck {
 	}
 
 	fall(clock: number): void {
+		const x2 = this.#x;
 		const y = this.#y;
-		const x = this.#x + sin(clock * 2 + y) * 2.4;
+		const x = x2 + sin(clock * 2 + y) * 2.4;
 		const half = sqrt(max(0, 1480 - x * x));
 		const length = half + 12;
 		const place = (y + 5 + half + clock * 13).mod(length) - half;
-		this.#circleFleck.setAttribute("transform", `translate(${(x - this.#x).toFixed(1)} ${(place - 5 - y).toFixed(1)})`);
+		this.#circleFleck.setAttribute("transform", `translate(${(x - x2).toFixed(1)} ${(place - 5 - y).toFixed(1)})`);
 	}
 
 	rise(clock: number): void {
-		const part = (clock * 0.42 + this.#x * 0.031).mod(1);
+		const x2 = this.#x;
+		const part = (clock * 0.42 + x2 * 0.031).mod(1);
 		const circleFleck = this.#circleFleck;
-		const x = sin(part * 5 + this.#x) * 4;
+		const x = sin(part * 5 + x2) * 4;
 		const y = 12 - part * 26;
 		circleFleck.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
 		circleFleck.setAttribute("opacity", (0.7 * sin(part * PI)).toFixed(2));
@@ -213,10 +215,11 @@ export class Toy {
 	}
 
 	sprout(): void {
+		const size = this.#size;
 		this.#share = 0.55;
 		Body.scale(this.#body, 0.55, 0.55);
-		this.#size.value = 0.5;
-		this.#size.push(6);
+		size.value = 0.5;
+		size.push(6);
 	}
 
 	cheer(seconds: number): void {
@@ -308,6 +311,7 @@ export class Toy {
 	}
 
 	#flourish(): void {
+		const flecks = this.#flecks;
 		const angle = toDegrees(this.#body.angle);
 		const clock = this.#clock;
 		const gSnow = this.#snow;
@@ -316,11 +320,11 @@ export class Toy {
 		if (gSnow !== null) {
 			this.#stir += abs(this.#squash.value) * 0.12;
 			gSnow.setAttribute("transform", `rotate(${(-angle).toFixed(1)} 0 -5)`);
-			for (const fleck of this.#flecks) fleck.fall(clock * 0.6 + this.#stir);
+			for (const fleck of flecks) fleck.fall(clock * 0.6 + this.#stir);
 		}
 		if (gSteam !== null) {
 			gSteam.setAttribute("transform", `rotate(${(-angle).toFixed(1)} -4 -28)`);
-			for (const fleck of this.#flecks) fleck.rise(clock);
+			for (const fleck of flecks) fleck.rise(clock);
 		}
 		if (gGlint === null) return;
 		const size = 0.55 + 0.45 * sin(clock * 2.6);

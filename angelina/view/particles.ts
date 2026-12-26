@@ -3,7 +3,7 @@
 import "adaptive-extender/web";
 import { Random } from "adaptive-extender/web";
 
-const { cos, sin, PI } = Math;
+const { cos, sin, trunc, PI } = Math;
 const random = Random.global;
 
 //#region Particles
@@ -38,7 +38,7 @@ class Shape {
 		const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
 		path.setAttribute("d", this.#outline);
 		const colours = this.#colours;
-		path.setAttribute("fill", colours[Math.trunc(random.number(colours.length))]);
+		path.setAttribute("fill", colours[trunc(random.number(colours.length))]);
 		host.appendChild(path);
 		return path;
 	}
@@ -63,8 +63,7 @@ export class Particles {
 	}
 
 	#draw(bit: Bit): readonly [SVGPathElement, Shape] {
-		const shape = Particles.#shapes.get(bit);
-		if (shape === undefined) throw new ReferenceError(`Unknown bit '${bit}'`);
+		const shape = ReferenceError.suppress(Particles.#shapes.get(bit), `Unknown bit '${bit}'`);
 		return [shape.draw(this.#gLayer), shape];
 	}
 

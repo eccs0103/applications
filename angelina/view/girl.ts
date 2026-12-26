@@ -6,7 +6,7 @@ import { Outfit, type Progress } from "../models/progress.js";
 import { Spring } from "../models/spring.js";
 import { Warp } from "./warp.js";
 
-const { hypot, sqrt, max, min, sin, sign } = Math;
+const { abs, hypot, sqrt, max, min, sin, sign } = Math;
 const random = Random.global;
 
 //#region Arm
@@ -26,8 +26,10 @@ class Arm {
 			if (gBag !== null) gBag.setAttribute("transform", `translate(${side * 37} 84)`);
 		}
 		this.rest();
-		this.#x.value = this.#x.target;
-		this.#y.value = this.#y.target;
+		const springX = this.#x;
+		const springY = this.#y;
+		springX.value = springX.target;
+		springY.value = springY.target;
 	}
 
 	reach(x: number, y: number): void {
@@ -43,11 +45,13 @@ class Arm {
 	}
 
 	update(seconds: number): void {
-		this.#x.update(seconds);
-		this.#y.update(seconds);
+		const springX = this.#x;
+		const springY = this.#y;
+		springX.update(seconds);
+		springY.update(seconds);
 		const side = this.#side;
-		const x = this.#x.value;
-		const y = this.#y.value;
+		const x = springX.value;
+		const y = springY.value;
 		const x1 = side * 22;
 		const length = max(1, hypot(x - x1, y - 54));
 		const bend = sqrt(max(0, 24 ** 2 - (length / 2) ** 2)) * 1.1;
@@ -110,8 +114,9 @@ export class Girl {
 		this.#skirt = new Warp(gGirl.querySelectorAll<SVGPathElement>("path[data-part='skirt']"));
 		this.#left = new Arm(gGirl.querySelectorAll("g[data-part='arm'].left"), -1);
 		this.#right = new Arm(gGirl.querySelectorAll("g[data-part='arm'].right"), 1);
-		this.#side.value = 1;
-		this.#side.target = 1;
+		const side = this.#side;
+		side.value = 1;
+		side.target = 1;
 	}
 
 	get center(): DOMPoint {
@@ -124,11 +129,9 @@ export class Girl {
 
 	#place(x: number, y: number): DOMPoint {
 		const gGirl = this.#gGirl;
-		const { ownerSVGElement } = gGirl;
-		if (ownerSVGElement === null) throw new ReferenceError("The girl is not in a scene");
-		const outer = ownerSVGElement.getScreenCTM();
-		const inner = gGirl.getScreenCTM();
-		if (outer === null || inner === null) throw new ReferenceError("The scene of the girl is not visible");
+		const svgScene = ReferenceError.suppress(gGirl.ownerSVGElement, "The girl is not in a scene");
+		const outer = ReferenceError.suppress(svgScene.getScreenCTM(), "The scene of the girl is not visible");
+		const inner = ReferenceError.suppress(gGirl.getScreenCTM(), "The scene of the girl is not visible");
 		return new DOMPoint(x, y).matrixTransform(outer.inverse().multiply(inner));
 	}
 
@@ -188,6 +191,7 @@ export class Girl {
 	}
 
 	async toss(target: DOMPoint): Promise<DOMPoint> {
+		const size = this.#size;
 		if (this.praying) void this.feel(Mood.calm, 0);
 		const count = ++this.#throws;
 		const { dataset } = this.#gGirl;
@@ -204,14 +208,14 @@ export class Girl {
 		if (!quick) {
 			right.reach(46, 102);
 			bend.target = 13;
-			this.#size.target = -0.1;
+			size.target = -0.1;
 			await Promise.asTimeout(110);
 		}
 		dataset.hold = "snow";
 		right.reach(30, -16);
 		left.reach(-58, 40);
 		bend.target = -11;
-		this.#size.target = 0.03;
+		size.target = 0.03;
 		await Promise.asTimeout(quick ? 60 : 120);
 		right.reach(70, 16);
 		bend.target = 13;
@@ -224,14 +228,16 @@ export class Girl {
 	}
 
 	async #follow(count: number): Promise<void> {
-		this.#right.reach(52, 82);
-		this.#left.reach(-46, 66);
+		const left = this.#left;
+		const right = this.#right;
+		right.reach(52, 82);
+		left.reach(-46, 66);
 		this.#size.target = 0;
 		await Promise.asTimeout(230);
 		if (count !== this.#throws) return;
 		this.#bend.target = 0;
-		this.#left.rest();
-		this.#right.rest();
+		left.rest();
+		right.rest();
 		await Promise.asTimeout(170);
 		if (count !== this.#throws) return;
 		this.#gGirl.dataset.pose = "stand";
@@ -247,25 +253,28 @@ export class Girl {
 	}
 
 	async cover(): Promise<void> {
+		const nod = this.#nod;
+		const left = this.#left;
+		const right = this.#right;
 		const { classList } = this.#gGirl;
 		void this.feel(Mood.wow, 1300);
 		classList.add("covered");
 		this.#size.push(-5);
-		this.#nod.push(-160);
-		this.#left.reach(-58, 60);
-		this.#right.reach(58, 60);
+		nod.push(-160);
+		left.reach(-58, 60);
+		right.reach(58, 60);
 		await Promise.asTimeout(1250);
 		void this.feel(Mood.cold, 520);
 		for (let count = 0; count < 6; count++) {
 			const push = count % 2 === 0 ? 1 : -1;
 			this.#bend.push(push * 300);
-			this.#nod.push(push * -260);
+			nod.push(push * -260);
 			this.#sway.push(push * 520);
 			if (count === 2) classList.remove("covered");
 			await Promise.asTimeout(85);
 		}
-		this.#left.rest();
-		this.#right.rest();
+		left.rest();
+		right.rest();
 		void this.feel(Mood.glad, 1200);
 	}
 
@@ -276,24 +285,27 @@ export class Girl {
 	}
 
 	async #jump(count: number): Promise<void> {
+		const size = this.#size;
+		const left = this.#left;
+		const right = this.#right;
 		const throws = this.#throws;
 		const { dataset } = this.#gGirl;
-		this.#size.target = -0.12;
+		size.target = -0.12;
 		await Promise.asTimeout(110);
-		this.#size.target = 0;
+		size.target = 0;
 		dataset.pose = "toss";
-		this.#left.reach(-50, 14);
-		this.#right.reach(50, 14);
+		left.reach(-50, 14);
+		right.reach(50, 14);
 		for (let index = 0; index < count; index++) {
 			this.#lift.push(-330);
-			this.#size.push(2.4);
+			size.push(2.4);
 			this.#flare.push(170);
 			await Promise.asTimeout(300);
-			this.#size.push(-2);
+			size.push(-2);
 		}
 		if (throws !== this.#throws) return;
-		this.#left.rest();
-		this.#right.rest();
+		left.rest();
+		right.rest();
 		dataset.pose = "stand";
 	}
 
@@ -317,20 +329,27 @@ export class Girl {
 	}
 
 	async bow(): Promise<void> {
+		const size = this.#size;
+		const bend = this.#bend;
+		const nod = this.#nod;
 		void this.feel(Mood.glad, 1600);
 		this.#left.reach(-52, 84);
 		this.#right.reach(52, 84);
-		this.#size.target = -0.08;
-		this.#bend.target = 7;
-		this.#nod.target = 9;
+		size.target = -0.08;
+		bend.target = 7;
+		nod.target = 9;
 		await Promise.asTimeout(1100);
-		this.#size.target = 0;
-		this.#bend.target = 0;
-		this.#nod.target = 0;
+		size.target = 0;
+		bend.target = 0;
+		nod.target = 0;
 		void this.#calm(0);
 	}
 
 	async #fidget(): Promise<void> {
+		const bend = this.#bend;
+		const nod = this.#nod;
+		const lookX = this.#lookX;
+		const lookY = this.#lookY;
 		const { dataset } = this.#gGirl;
 		const left = this.#left;
 		const right = this.#right;
@@ -339,7 +358,7 @@ export class Girl {
 			left.reach(14, 66);
 			right.reach(-14, 66);
 			for (let count = 0; count < 12; count++) {
-				this.#bend.push(count % 2 === 0 ? 90 : -90);
+				bend.push(count % 2 === 0 ? 90 : -90);
 				await Promise.asTimeout(110);
 			}
 			return this.#calm(0);
@@ -361,21 +380,21 @@ export class Girl {
 			}
 			return this.#calm(0);
 		case 2:
-			this.#lookY.target = -3;
-			this.#nod.target = 9;
+			lookY.target = -3;
+			nod.target = 9;
 			await Promise.asTimeout(1600);
-			this.#lookY.target = 0;
-			this.#nod.target = 0;
+			lookY.target = 0;
+			nod.target = 0;
 			return;
 		default:
-			this.#bend.target = 5;
-			this.#lookX.target = -2.4;
+			bend.target = 5;
+			lookX.target = -2.4;
 			await Promise.asTimeout(900);
-			this.#bend.target = -5;
-			this.#lookX.target = 2.4;
+			bend.target = -5;
+			lookX.target = 2.4;
 			await Promise.asTimeout(900);
-			this.#bend.target = 0;
-			this.#lookX.target = 0;
+			bend.target = 0;
+			lookX.target = 0;
 		}
 	}
 
@@ -393,16 +412,18 @@ export class Girl {
 		const nod = this.#nod;
 		const sway = this.#sway;
 		const flare = this.#flare;
-		for (const spring of [lift, size, side, bend, nod, sway, flare, this.#lookX, this.#lookY]) spring.update(seconds);
+		const lookX = this.#lookX;
+		const lookY = this.#lookY;
+		for (const spring of [lift, size, side, bend, nod, sway, flare, lookX, lookY]) spring.update(seconds);
 		if (lift.value > 0) lift.value = 0;
 		const angle = bend.value;
 		sway.target = -(angle + nod.value) * 0.9 + sin(time * 0.9) * 2.4 * side.target;
 		const grow = size.value + sin(time * 2.1) * 0.007;
-		const width = max(0.08, Math.abs(side.value)) * (sign(side.value) || 1) * (1 - grow * 0.6);
+		const width = max(0.08, abs(side.value)) * (sign(side.value) || 1) * (1 - grow * 0.6);
 		this.#gFigure.setAttribute("transform", `translate(0 ${(151 + lift.value).toFixed(2)}) scale(${width.toFixed(3)} ${(1 + grow).toFixed(3)}) translate(0 -151)`);
 		this.#gTorso.setAttribute("transform", `rotate(${angle.toFixed(2)} 0 92)`);
 		this.#gHead.setAttribute("transform", `rotate(${(nod.value - angle * 0.4).toFixed(2)} 0 36)`);
-		const gaze = `translate(${this.#lookX.value.toFixed(2)} ${this.#lookY.value.toFixed(2)})`;
+		const gaze = `translate(${lookX.value.toFixed(2)} ${lookY.value.toFixed(2)})`;
 		for (const gGaze of this.#gazes) gGaze.setAttribute("transform", gaze);
 		this.#left.update(seconds);
 		this.#right.update(seconds);
@@ -411,11 +432,11 @@ export class Girl {
 		this.#hair.bend((x, y) => {
 			if (y < 0) return [x, y];
 			const part = (y / 90) ** 2;
-			return [x + (swing * 0.8 + sin(time * 1.7 + y * 0.05) * 1.2 + sign(x) * open) * part, y - (Math.abs(swing) * 0.12 + open * 0.5) * part];
+			return [x + (swing * 0.8 + sin(time * 1.7 + y * 0.05) * 1.2 + sign(x) * open) * part, y - (abs(swing) * 0.12 + open * 0.5) * part];
 		});
 		this.#cloth.bend((x, y) => {
 			const part = max(0, (y - 50) / 36) ** 2;
-			return [x + (swing * 0.9 + sin(time * 2.6) * 1.6) * part, y - Math.abs(swing) * 0.3 * part];
+			return [x + (swing * 0.9 + sin(time * 2.6) * 1.6) * part, y - abs(swing) * 0.3 * part];
 		});
 		this.#skirt.bend((x, y) => {
 			const part = max(0, (y - 72) / 60);

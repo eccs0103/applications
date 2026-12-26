@@ -79,7 +79,7 @@ class BirthdayPushWorker extends CloudflareWorker<WorkerBindings> {
 		return BirthdayPushWorker.#safeEquals(token, secret);
 	}
 
-	async #runReminderCycle(environment: WorkerBindings, pushEnvironment: Readonly<PushEnvironment>): Promise<PushReport> {
+	async #remind(environment: WorkerBindings, pushEnvironment: Readonly<PushEnvironment>): Promise<PushReport> {
 		const reminders = await this.#reminders();
 		const due = reminders.map(([member]) => member.fullName);
 		if (reminders.length === 0) return new PushReport(due);
@@ -92,14 +92,14 @@ class BirthdayPushWorker extends CloudflareWorker<WorkerBindings> {
 		const pushEnvironment = EnvironmentProvider.resolve(environment, PushEnvironment);
 		const factory = this.#factory;
 		if (!this.#authorized(request, pushEnvironment.secret)) return factory.error(401, "Unauthorized");
-		const report = await this.#runReminderCycle(environment, pushEnvironment);
+		const report = await this.#remind(environment, pushEnvironment);
 		return factory.json(report);
 	}
 
 	async runScheduled(event: ScheduledController, environment: WorkerBindings): Promise<void> {
 		void event;
 		const pushEnvironment = EnvironmentProvider.resolve(environment, PushEnvironment);
-		const report = await this.#runReminderCycle(environment, pushEnvironment);
+		const report = await this.#remind(environment, pushEnvironment);
 		console.info(report.describe());
 	}
 

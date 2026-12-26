@@ -68,8 +68,8 @@ export class PickerSelection {
 		for (let index = 0; index < buttons.length; index++) {
 			const button = buttons[index];
 			if (button === null) continue;
-			const { y: itemY, height: itemHeight } = button.getBoundingClientRect();
-			if (itemY <= center && center < itemY + itemHeight) return index;
+			const { y: y2, height: height2 } = button.getBoundingClientRect();
+			if (y2 <= center && center < y2 + height2) return index;
 		}
 		return null;
 	}

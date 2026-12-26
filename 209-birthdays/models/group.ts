@@ -4,6 +4,14 @@ import "adaptive-extender/core";
 import { Field, Model, Random } from "adaptive-extender/core";
 
 //#region Group
+export interface GroupMemberScheme {
+	identifier: number;
+	name: string;
+	surname: string;
+	patronymic: string;
+	birthday: string;
+}
+
 export class GroupMember extends Model {
 	@Field(Number, { name: "identifier" })
 	identifier: number;
@@ -22,15 +30,6 @@ export class GroupMember extends Model {
 
 	#wishes: Map<GroupMember, string> = new Map();
 	#importance: Map<GroupMember, number> = new Map();
-
-	askWish(): [GroupMember, string] | null {
-		const importance = this.#importance;
-		if (importance.size === 0) return null;
-		const random = Random.global;
-		const addressee = random.case(importance);
-		const wish = ReferenceError.suppress(this.#wishes.get(addressee), "Unable to ask for the non-existing wish");
-		return [addressee, wish];
-	}
 
 	*askWishes(): Generator<[GroupMember, string], null> {
 		const random = Random.global;
@@ -57,6 +56,13 @@ export class GroupMember extends Model {
 	}
 }
 
+export interface WishScheme {
+	member: number;
+	addressee: number;
+	content: string;
+	importance: number;
+}
+
 export class Wish extends Model {
 	@Field(Number, { name: "member" })
 	member: number;
@@ -69,6 +75,11 @@ export class Wish extends Model {
 
 	@Field(Number, { name: "importance" })
 	importance: number;
+}
+
+export interface GroupScheme {
+	members: GroupMemberScheme[];
+	wishes: WishScheme[];
 }
 
 export class Group extends Model {

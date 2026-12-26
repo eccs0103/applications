@@ -87,10 +87,11 @@ export class MergeBox {
 	}
 
 	#pick(): number {
+		const picks = MergeBox.#picks;
 		const next = this.#next;
-		const tier = this.#random.integer(1, MergeBox.#picks);
+		const tier = this.#random.integer(1, picks);
 		if (tier !== next || next !== this.#held) return tier;
-		return tier % MergeBox.#picks + 1;
+		return tier % picks + 1;
 	}
 
 	take(): number {

@@ -2,6 +2,8 @@
 
 import "adaptive-extender/core";
 
+const { abs, ceil, max } = Math;
+
 //#region Spring
 export class Spring {
 	#stiffness: number;
@@ -16,7 +18,7 @@ export class Spring {
 	}
 
 	get still(): boolean {
-		return Math.abs(this.#speed) < 0.01 && Math.abs(this.value - this.target) < 0.001;
+		return abs(this.#speed) < 0.01 && abs(this.value - this.target) < 0.001;
 	}
 
 	push(speed: number): void {
@@ -24,7 +26,7 @@ export class Spring {
 	}
 
 	update(seconds: number): void {
-		const steps = Math.max(1, Math.ceil(seconds * 240));
+		const steps = max(1, ceil(seconds * 240));
 		const step = seconds / steps;
 		for (let index = 0; index < steps; index++) {
 			const force = (this.target - this.value) * this.#stiffness - this.#speed * this.#damping;

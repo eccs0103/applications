@@ -26,20 +26,16 @@ export class Timer extends EventTarget {
 		setInterval(this.#callback.bind(this));
 	}
 
-	addEventListener<K extends keyof TimerEventMap>(type: K, listener: (this: Timer, ev: TimerEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+	addEventListener<K extends keyof TimerEventMap>(type: K, listener: (this: Timer, event: TimerEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
 	addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
 	addEventListener(type: string, listener: EventListenerOrEventListenerObject, options: boolean | AddEventListenerOptions = false): void {
 		return super.addEventListener(type, listener, options);
 	}
 
-	removeEventListener<K extends keyof TimerEventMap>(type: K, listener: (this: Timer, ev: TimerEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+	removeEventListener<K extends keyof TimerEventMap>(type: K, listener: (this: Timer, event: TimerEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
 	removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
 	removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options: boolean | EventListenerOptions = false): void {
 		return super.removeEventListener(type, listener, options);
-	}
-
-	get remaining(): number {
-		return this.#remaining;
 	}
 
 	setTimeout(milliseconds: number): void {

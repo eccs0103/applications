@@ -926,8 +926,9 @@ export class CatFight {
 			if (hypot(ball.to.x - moon.x, ball.to.y - moon.y) < 40) this.#moon = 1.5;
 		}
 		this.#collide();
-		const landed = this.#balls.filter(ball => ball.landed);
-		this.#balls = this.#balls.filter(ball => !ball.landed);
+		const balls = this.#balls;
+		const landed = balls.filter(ball => ball.landed);
+		this.#balls = balls.filter(ball => !ball.landed);
 		for (const ball of landed) {
 			if (this.#phase !== Phase.fight) return;
 			if (ball.spent) continue;
@@ -1040,6 +1041,7 @@ export class CatFight {
 	}
 
 	#roll(seconds: number): void {
+		const victims = this.#victims;
 		const giant = this.#giant;
 		if (giant === null) {
 			if (this.#time < 1.7) return;
@@ -1048,7 +1050,7 @@ export class CatFight {
 			return;
 		}
 		giant.update(seconds);
-		const victim = this.#victims.shift();
+		const victim = victims.shift();
 		if (victim === undefined) {
 			if (giant.part > 0.55) this.#moon = 2;
 			if (!giant.landed) return;
@@ -1059,7 +1061,7 @@ export class CatFight {
 			return;
 		}
 		if (!giant.landed) {
-			this.#victims.unshift(victim);
+			victims.unshift(victim);
 			return;
 		}
 		victim.flatten();

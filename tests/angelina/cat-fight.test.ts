@@ -27,14 +27,16 @@ class Arena {
 	}
 
 	run(seconds: number): void {
-		for (let time = 0; time < seconds; time += Arena.#step) this.#incidents.push(...this.#fight.update(Arena.#step));
+		const step = Arena.#step;
+		for (let time = 0; time < seconds; time += step) this.#incidents.push(...this.#fight.update(step));
 	}
 
 	reach(phase: Phase, limit: number): void {
+		const step = Arena.#step;
 		const fight = this.#fight;
-		for (let time = 0; time < limit; time += Arena.#step) {
+		for (let time = 0; time < limit; time += step) {
 			if (fight.phase === phase) return;
-			this.#incidents.push(...fight.update(Arena.#step));
+			this.#incidents.push(...fight.update(step));
 		}
 		throw new RangeError(`The fight did not reach '${phase}' in ${limit} s`);
 	}
@@ -55,9 +57,10 @@ class Arena {
 	}
 
 	provoke(): void {
-		const { girl } = this.#fight.field;
+		const fight = this.#fight;
+		const { girl } = fight.field;
 		const spot = girl.outside({ x: 200, y: 0 });
-		this.#fight.toss(spot, spot);
+		fight.toss(spot, spot);
 	}
 
 	bury(): void {
@@ -197,8 +200,7 @@ describe("CatFight", () => {
 		const arena = new Arena(7, 1, Field.tall);
 		arena.start();
 		const rival = arena.fight.rival(Fur.grey);
-		const { fir } = rival;
-		if (fir === null) throw new ReferenceError("The grey cat has no fir");
+		const fir = ReferenceError.suppress(rival.fir, "The grey cat has no fir");
 		const top = fir.spot.outside({ x: 0, y: -96 });
 		arena.fight.toss(top, top);
 		arena.run(1);

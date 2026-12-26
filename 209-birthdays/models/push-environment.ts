@@ -4,6 +4,12 @@ import "adaptive-extender/core";
 import { Field, Model, Any } from "adaptive-extender/core";
 
 //#region Push environment
+export interface PushEnvironmentScheme {
+	VAPID_PUBLIC: string;
+	VAPID_PRIVATE: JsonWebKey;
+	TRIGGER_SECRET: string;
+}
+
 export class PushEnvironment extends Model {
 	@Field(String, { name: "VAPID_PUBLIC" })
 	vapidPublic: string;

@@ -4,7 +4,7 @@ import "adaptive-extender/web";
 import { Random } from "adaptive-extender/web";
 import { Spring } from "../models/spring.js";
 
-const { sin, max } = Math;
+const { floor, sin, max } = Math;
 const random = Random.global;
 
 //#region Weather
@@ -24,7 +24,7 @@ class Flake {
 			this.#y = -0.02;
 			this.#x = random.number(1);
 		}
-		this.#x -= Math.floor(this.#x);
+		this.#x -= floor(this.#x);
 		context.globalAlpha = 0.35 + depth * 0.6;
 		context.beginPath();
 		context.arc(this.#x * width, this.#y * height, 0.8 + depth * depth * 2.6, 0, 7);
@@ -39,12 +39,11 @@ export class Weather {
 	#pace: Spring = new Spring(2, 3);
 
 	constructor(canvasSnow: HTMLCanvasElement) {
-		const context = canvasSnow.getContext("2d");
-		if (context === null) throw new ReferenceError("Canvas context is not available");
-		this.#context = context;
+		this.#context = ReferenceError.suppress(canvasSnow.getContext("2d"), "Canvas context is not available");
 		this.#wind.target = 8;
-		this.#pace.value = 1;
-		this.#pace.target = 1;
+		const pace = this.#pace;
+		pace.value = 1;
+		pace.target = 1;
 	}
 
 	gust(speed: number): void {

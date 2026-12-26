@@ -66,6 +66,7 @@ export class Strand {
 	}
 
 	#advance(): void {
+		const step = Strand.#step;
 		const drops = this.#drops;
 		const tilts = this.#tilts;
 		for (let index = 0; index < drops.length; index++) {
@@ -75,8 +76,8 @@ export class Strand {
 			drops[index].target = (left + right) * 0.48;
 			tilts[index].target = (left - right) * 2.4;
 		}
-		for (const drop of drops) drop.update(Strand.#step);
-		for (const tilt of tilts) tilt.update(Strand.#step);
+		for (const drop of drops) drop.update(step);
+		for (const tilt of tilts) tilt.update(step);
 	}
 }
 //#endregion

@@ -77,14 +77,15 @@ export class Door extends Actor {
 
 	async act(deed: Deed, point: DOMPoint): Promise<void> {
 		const { sound, light } = this.stage;
+		const wreath = this.#wreath;
 		const gHole = this.part("g.hole");
-		this.#wreath.swing(point.x < 79 ? 320 : -320);
+		wreath.swing(point.x < 79 ? 320 : -320);
 		this.#leaf.squash(0.5);
 		sound.play(Tone.knock, 1);
 		switch (deed) {
 		case Deed.knock:
 			await Promise.asTimeout(190);
-			this.#wreath.swing(140);
+			wreath.swing(140);
 			return sound.play(Tone.knock, 1.15);
 		case Deed.stir:
 			light.turn(Glow.door, 0.3);

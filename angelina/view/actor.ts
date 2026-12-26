@@ -98,10 +98,8 @@ export abstract class Actor {
 
 	get center(): DOMPoint {
 		const gThing = this.#gThing;
-		const { ownerSVGElement } = gThing;
-		if (ownerSVGElement === null) throw new ReferenceError("The thing is not in the yard");
-		const matrix = ownerSVGElement.getScreenCTM();
-		if (matrix === null) throw new ReferenceError("The yard is not visible");
+		const svgYard = ReferenceError.suppress(gThing.ownerSVGElement, "The thing is not in the yard");
+		const matrix = ReferenceError.suppress(svgYard.getScreenCTM(), "The yard is not visible");
 		const { x, y, width, height } = gThing.getBoundingClientRect();
 		return new DOMPoint(x + width / 2, y + height / 2).matrixTransform(matrix.inverse());
 	}

@@ -35,6 +35,8 @@ export class MergeStar {
 	}
 
 	update(seconds: number, sight: DOMPoint): boolean {
+		const x2 = this.#x;
+		const y2 = this.#y;
 		const clock = this.#clock + seconds;
 		this.#clock = clock;
 		const toy = this.#toy;
@@ -47,8 +49,8 @@ export class MergeStar {
 		const height = MergeBox.height * 0.42;
 		const part = ((clock - MergeStar.#bloom) / 1.3).clamp(0, 1);
 		const ease = part * part * (3 - 2 * part);
-		const x = this.#x + (middle - this.#x) * ease;
-		let y = this.#y + (height - this.#y) * ease + sin(clock * 5) * 4 * ease;
+		const x = x2 + (middle - x2) * ease;
+		let y = y2 + (height - y2) * ease + sin(clock * 5) * 4 * ease;
 		const crouch = ((clock - MergeStar.#crouch) / 0.4).clamp(0, 1);
 		if (crouch > 0) {
 			y += sin(crouch * PI / 2) * 30;

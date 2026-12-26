@@ -3,12 +3,12 @@
 import "adaptive-extender/node";
 import { describe, expect, it } from "vitest";
 import { MergeBox } from "../../angelina/models/merge-box.js";
-import { Tactic } from "../../angelina/models/tactic.js";
+import { Tactic, type Resting } from "../../angelina/models/tactic.js";
 
 const { abs } = Math;
 
 describe("Tactic", () => {
-	const rest = (tier: number, x: number) => ({ tier, x, y: MergeBox.height - MergeBox.radius(tier) });
+	const rest = (tier: number, x: number): Resting => ({ tier, x, y: MergeBox.height - MergeBox.radius(tier) });
 
 	it("drops a toy on its twin", () => {
 		const tactic = new Tactic([rest(4, 40), rest(2, 170), rest(5, 290)]);

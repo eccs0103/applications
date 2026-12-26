@@ -103,7 +103,8 @@ export class MergeCat extends EventTarget {
 		this.#moods = new Map(Array.from(gCat.getElements(SVGGElement, `[data-mood]`), gMood => [gMood.dataset.mood ?? String.empty, gMood]));
 
 		const middle = MergeBox.width / 2;
-		for (const [spring, value] of [[this.#x, middle - 98], [this.#y, MergeCat.#deep], [this.#handX, middle], [this.#handY, MergeCat.#deep], [this.#restX, middle - 128], [this.#restY, MergeCat.#deep], [this.#lift, 1]] as const) {
+		const deep = MergeCat.#deep;
+		for (const [spring, value] of [[this.#x, middle - 98], [this.#y, deep], [this.#handX, middle], [this.#handY, deep], [this.#restX, middle - 128], [this.#restY, deep], [this.#lift, 1]] as const) {
 			spring.value = value;
 			spring.target = value;
 		}
@@ -248,14 +249,16 @@ export class MergeCat extends EventTarget {
 	}
 
 	#rummage(clock: number): void {
+		const handY = this.#handY;
+		const rest = MergeCat.#rest;
 		const x = this.#x.value;
 		this.#handX.target = x + this.#side * 46;
-		if (clock < 0.09) this.#handY.target = this.#handY.value - 9;
-		else this.#handY.target = 44;
+		if (clock < 0.09) handY.target = handY.value - 9;
+		else handY.target = 44;
 		this.#lift.target = 0.4;
-		this.#y.target = MergeCat.#rest + 9;
+		this.#y.target = rest + 9;
 		if (clock < 0.27) return;
-		this.#handY.target = MergeCat.#rest * 2;
+		handY.target = rest * 2;
 		this.#play(CatAct.hold);
 		this.dispatchEvent(new Event("grab"));
 	}
@@ -279,19 +282,20 @@ export class MergeCat extends EventTarget {
 	}
 
 	#prowl(before: number, clock: number): void {
+		const deep = MergeCat.#deep;
 		const { width } = MergeBox;
 		const middle = new DOMPoint(width / 2, MergeCat.#seat);
 		const y = this.#y;
-		this.#handY.target = MergeCat.#deep;
-		this.#restY.target = MergeCat.#deep;
+		this.#handY.target = deep;
+		this.#restY.target = deep;
 		this.#lift.target = 0;
 		this.#hug.target = clock > 1.25 ? 1 : 0;
-		if (clock < 0.5) y.target = clock < 0.12 ? MergeCat.#rest - 14 : MergeCat.#deep + 20;
-		else if (clock < 1.15) this.#fly((clock - 0.5) / 0.65, new DOMPoint(this.#start, MergeCat.#deep), middle);
+		if (clock < 0.5) y.target = clock < 0.12 ? MergeCat.#rest - 14 : deep + 20;
+		else if (clock < 1.15) this.#fly((clock - 0.5) / 0.65, new DOMPoint(this.#start, deep), middle);
 		else if (clock < 2.2) this.#hop((clock - 1.15) / 1.05, middle);
 		else if (clock < 3.2) this.#freeze(middle, clock - 2.2);
-		else if (clock < 3.85) this.#fly((clock - 3.2) / 0.65, middle, new DOMPoint(width - 70, MergeCat.#deep + 40));
-		else y.target = MergeCat.#deep + 40;
+		else if (clock < 3.85) this.#fly((clock - 3.2) / 0.65, middle, new DOMPoint(width - 70, deep + 40));
+		else y.target = deep + 40;
 		const front = clock > 0.78 && clock < 3.55;
 		const gLayer = front ? this.#gLeap : this.#gBehind;
 		const gCat = this.#gCat;
@@ -331,21 +335,24 @@ export class MergeCat extends EventTarget {
 	}
 
 	#cue(name: string): void {
+		const squash = this.#squash;
+		const ear = this.#ear;
+		const cheek = this.#cheek;
 		switch (name) {
 		case "land":
-			this.#squash.push(5.5);
-			this.#ear.push(8);
+			squash.push(5.5);
+			ear.push(8);
 			break;
 		case "caught":
-			this.#squash.push(-3);
-			this.#ear.push(-9);
+			squash.push(-3);
+			ear.push(-9);
 			break;
 		case "back":
 			this.#play(CatAct.hold);
-			this.#cheek.value = 1;
-			this.#cheek.target = 1;
+			cheek.value = 1;
+			cheek.target = 1;
 			this.#lean.target = 0;
-			this.#squash.target = 0;
+			squash.target = 0;
 			this.#x.value = MergeBox.width - 70;
 			break;
 		}
@@ -374,7 +381,11 @@ export class MergeCat extends EventTarget {
 	}
 
 	#settle(seconds: number, sight: DOMPoint): void {
-		this.#flank.target = -this.#side;
+		const flank = this.#flank;
+		const ear = this.#ear;
+		const lean = this.#lean;
+		const x = this.#x;
+		flank.target = -this.#side;
 		const mood = this.#feel(seconds);
 		if (mood !== this.#mood) {
 			this.#mood = mood;
@@ -383,9 +394,9 @@ export class MergeCat extends EventTarget {
 				else gMood.setAttribute("display", "none");
 			}
 		}
-		this.#ear.target = MergeCat.#droops.get(mood) ?? 0;
-		if (this.#act !== CatAct.raid) this.#lean.target = (sight.x - this.#x.value).clamp(-120, 120) * 0.05;
-		for (const spring of [this.#x, this.#y, this.#handX, this.#handY, this.#restX, this.#restY, this.#lift, this.#squash, this.#lean, this.#ear, this.#hug, this.#cheek, this.#flank]) spring.update(seconds);
+		ear.target = MergeCat.#droops.get(mood) ?? 0;
+		if (this.#act !== CatAct.raid) lean.target = (sight.x - x.value).clamp(-120, 120) * 0.05;
+		for (const spring of [x, this.#y, this.#handX, this.#handY, this.#restX, this.#restY, this.#lift, this.#squash, lean, ear, this.#hug, this.#cheek, flank]) spring.update(seconds);
 		this.#gaze(seconds, sight);
 	}
 
@@ -441,8 +452,11 @@ export class MergeCat extends EventTarget {
 	}
 
 	#reach(): void {
+		const pathSleeve = this.#pathSleeve;
+		const pathCuff = this.#pathCuff;
+		const gHand = this.#gHand;
 		const away = this.#act === CatAct.raid && this.#clock > 0.3;
-		for (const element of [this.#pathSleeve, this.#pathCuff, this.#gHand]) {
+		for (const element of [pathSleeve, pathCuff, gHand]) {
 			if (away) element.setAttribute("display", "none");
 			else element.removeAttribute("display");
 		}
@@ -456,9 +470,9 @@ export class MergeCat extends EventTarget {
 		const lift = this.#lift.value;
 		const root = x + side * 56;
 		const tilt = (handX - root) * 0.1;
-		this.#pathSleeve.setAttribute("d", `M${root.toFixed(1)} ${(y + 66).toFixed(1)}C${(root + side * 4).toFixed(1)} ${(handY - 6 * lift).toFixed(1)} ${(handX - (handX - root) * 0.42 * lift).toFixed(1)} ${(handY - 34 * lift).toFixed(1)} ${handX.toFixed(1)} ${handY.toFixed(1)}`);
-		this.#gHand.setAttribute("transform", `translate(${handX.toFixed(2)} ${handY.toFixed(2)}) rotate(${(tilt.clamp(-20, 20) * lift).toFixed(1)})`);
-		this.#pathCuff.setAttribute("d", `M${(x - side * 50).toFixed(1)} ${(y + 66).toFixed(1)}L${restX.toFixed(1)} ${restY.toFixed(1)}`);
+		pathSleeve.setAttribute("d", `M${root.toFixed(1)} ${(y + 66).toFixed(1)}C${(root + side * 4).toFixed(1)} ${(handY - 6 * lift).toFixed(1)} ${(handX - (handX - root) * 0.42 * lift).toFixed(1)} ${(handY - 34 * lift).toFixed(1)} ${handX.toFixed(1)} ${handY.toFixed(1)}`);
+		gHand.setAttribute("transform", `translate(${handX.toFixed(2)} ${handY.toFixed(2)}) rotate(${(tilt.clamp(-20, 20) * lift).toFixed(1)})`);
+		pathCuff.setAttribute("d", `M${(x - side * 50).toFixed(1)} ${(y + 66).toFixed(1)}L${restX.toFixed(1)} ${restY.toFixed(1)}`);
 		const gRest = this.#gRest;
 		if (restY > 14) return gRest.setAttribute("display", "none");
 		gRest.removeAttribute("display");

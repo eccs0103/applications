@@ -6,6 +6,12 @@ import { Field, Model } from "adaptive-extender/core";
 const { round } = Math;
 
 //#region Birthday holder
+export interface BirthdayHolderScheme {
+	name: string;
+	surname: string;
+	birthday: string;
+}
+
 export class BirthdayHolder extends Model {
 	static #dayLength: number = 24 * 60 * 60 * 1000;
 
@@ -42,6 +48,10 @@ export class BirthdayHolder extends Model {
 }
 //#endregion
 //#region Birthday database
+export interface BirthdayDatabaseScheme {
+	members: BirthdayHolderScheme[];
+}
+
 export class BirthdayDatabase extends Model {
 	static #offsets: readonly number[] = [0, 3];
 

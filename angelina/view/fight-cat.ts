@@ -435,7 +435,7 @@ export abstract class CatFigure {
 //#endregion
 
 //#region Ginger figure
-export class GingerFigure extends CatFigure {
+class GingerFigure extends CatFigure {
 	constructor(gCat: SVGGElement) {
 		super(gCat, { shoulder: 14, hip: 30, tail: 62, thickness: 5, ball: 8.5 });
 	}
@@ -537,7 +537,7 @@ export class GingerFigure extends CatFigure {
 //#endregion
 
 //#region Grey figure
-export class GreyFigure extends CatFigure {
+class GreyFigure extends CatFigure {
 	constructor(gCat: SVGGElement) {
 		super(gCat, { shoulder: 21, hip: 38, tail: 50, thickness: 6.5, ball: 19 });
 	}
@@ -622,7 +622,7 @@ export class GreyFigure extends CatFigure {
 //#endregion
 
 //#region Black figure
-export class BlackFigure extends CatFigure {
+class BlackFigure extends CatFigure {
 	constructor(gCat: SVGGElement) {
 		super(gCat, { shoulder: 10, hip: 20, tail: 82, thickness: 3.6, ball: 6.5 });
 	}

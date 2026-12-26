@@ -132,25 +132,26 @@ export class Scene extends EventTarget {
 			const { mouth } = girl;
 			particles.float(mouth, Bit.breath, new DOMPoint(16, -14));
 		}
-		const name = this.#guide.update(seconds, this.#progress, this.#yard);
-		if (name !== null) this.#guide.glint(particles, this.#middle(name));
+		const guide = this.#guide;
+		const name = guide.update(seconds, this.#progress, this.#yard);
+		if (name !== null) guide.glint(particles, this.#middle(name));
 	}
 
 	#middle(name: string): DOMPoint {
 		const svgYard = this.#svgYard;
-		const matrix = svgYard.getScreenCTM();
-		if (matrix === null) throw new ReferenceError("The yard is not visible");
+		const matrix = ReferenceError.suppress(svgYard.getScreenCTM(), "The yard is not visible");
 		const { x, y, width, height } = svgYard.getElement(SVGGElement, `g#${name}`).getBoundingClientRect();
 		return new DOMPoint(x + width / 2, y + height / 2).matrixTransform(matrix.inverse());
 	}
 
 	async welcome(): Promise<void> {
+		const progress = this.#progress;
 		await Promise.asTimeout(1300);
-		if (this.#progress.finds.size > 0) return;
+		if (progress.finds.size > 0) return;
 		const { sound } = this.#stage;
 		sound.play(Tone.meow);
 		await this.#cat.hurl(this.#snowball, this.#girl);
-		if (this.#progress.finds.size > 0) return;
+		if (progress.finds.size > 0) return;
 		this.#guide.point(new DOMPoint(218, 590));
 	}
 
@@ -193,8 +194,7 @@ export class Scene extends EventTarget {
 	async #pray(point: DOMPoint): Promise<void> {
 		const girl = this.#girl;
 		const { sound, particles } = this.#stage;
-		const chapel = this.#actors.get("chapel");
-		if (chapel === undefined) throw new ReferenceError("There is no chapel in the yard");
+		const chapel = ReferenceError.suppress(this.#actors.get("chapel"), "There is no chapel in the yard");
 		if (girl.praying || this.#busy.has(chapel)) return particles.float(point, Bit.star, new DOMPoint(0, -34));
 		const { x, y } = await girl.pray(point);
 		sound.play(Tone.sparkle, 0.7);
@@ -235,13 +235,13 @@ export class Scene extends EventTarget {
 			if (pile.finished) this.dispatchEvent(new FindEvent(Find.mini));
 			return;
 		}
-		const actor = this.#actors.get(name);
-		if (actor === undefined) throw new ReferenceError(`Nobody plays '${name}'`);
+		const actor = ReferenceError.suppress(this.#actors.get(name), `Nobody plays '${name}'`);
 		const { particles } = this.#stage;
 		const busy = this.#busy;
+		const queue = this.#queue;
 		if (busy.has(actor)) {
 			particles.splat(point);
-			this.#queue.set(actor, [name, point]);
+			queue.set(actor, [name, point]);
 			return;
 		}
 		const yard = this.#yard;
@@ -255,7 +255,6 @@ export class Scene extends EventTarget {
 		if (deed === Deed.open) this.dispatchEvent(new Event("merge"));
 		if (deed === Deed.duel) this.dispatchEvent(new Event("fight"));
 		this.#schedule(name, actor);
-		const queue = this.#queue;
 		const next = queue.get(actor);
 		if (next === undefined) return;
 		queue.delete(actor);
@@ -263,6 +262,7 @@ export class Scene extends EventTarget {
 	}
 
 	#echo(deed: Deed): void {
+		const weather = this.#weather;
 		const yard = this.#yard;
 		const girl = this.#girl;
 		const { classList } = this.#svgYard;
@@ -277,7 +277,7 @@ export class Scene extends EventTarget {
 			classList.toggle("moonless", !yard.moon);
 			break;
 		case Deed.slide:
-			this.#weather.gust(120);
+			weather.gust(120);
 			void girl.feel(Mood.wow, 1300);
 			return;
 		case Deed.behead:
@@ -286,7 +286,7 @@ export class Scene extends EventTarget {
 			void girl.feel(Mood.wow, 1400);
 			return;
 		case Deed.toll:
-			void this.#weather.calm(8000);
+			void weather.calm(8000);
 			this.#stage.sound.ambience.calm(8);
 			return;
 		case Deed.surge: return girl.cheer();
@@ -297,6 +297,7 @@ export class Scene extends EventTarget {
 	}
 
 	async #shine(): Promise<void> {
+		const girl = this.#girl;
 		const ready = this.#yard.spotlight && this.#progress.outfit === Outfit.gown;
 		if (!ready || this.#shining) return;
 		this.#shining = true;
@@ -308,13 +309,13 @@ export class Scene extends EventTarget {
 		light.turn(Glow.spot, 1);
 		await Promise.asTimeout(700);
 		this.dispatchEvent(new FindEvent(Find.spotlight));
-		void this.#girl.bow();
+		void girl.bow();
 		for (let count = 0; count < 7; count++) {
 			sound.play(Tone.click, 1.5);
 			light.jolt(Glow.flash, 0.35);
 			this.admire();
 			await Promise.asTimeout(420 + count % 3 * 160);
-			if (count === 3) this.#girl.twirl();
+			if (count === 3) girl.twirl();
 		}
 		await Promise.asTimeout(1500);
 		lantern.point(false);

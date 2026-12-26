@@ -114,7 +114,6 @@ g.bulb {
 	--color-sheet: rgb(255, 241, 229);
 	--color-title: rgb(51, 33, 27);
 	--color-comment: rgb(96, 70, 58);
-	--color-grade: rgb(148, 76, 34);
 }
 
 .silver {
@@ -124,7 +123,6 @@ g.bulb {
 	--color-sheet: rgb(232, 239, 251);
 	--color-title: rgb(38, 44, 66);
 	--color-comment: rgb(72, 82, 110);
-	--color-grade: rgb(78, 94, 130);
 }
 
 .gold {
@@ -134,7 +132,6 @@ g.bulb {
 	--color-sheet: rgb(255, 229, 143);
 	--color-title: rgb(74, 40, 10);
 	--color-comment: rgb(107, 66, 20);
-	--color-grade: rgb(138, 82, 0);
 }
 
 .platinum {
@@ -144,7 +141,6 @@ g.bulb {
 	--color-sheet: rgb(33, 45, 98);
 	--color-title: rgb(255, 255, 255);
 	--color-comment: rgb(208, 224, 255);
-	--color-grade: rgb(37, 96, 128);
 }
 
 use.cup {

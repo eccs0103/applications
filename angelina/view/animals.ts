@@ -9,7 +9,7 @@ import { Bit } from "./particles.js";
 import { type Snowball } from "./snowball.js";
 import { Tone } from "./sound.js";
 
-const { sin } = Math;
+const { sin, PI } = Math;
 const random = Random.global;
 
 //#region Cat
@@ -86,25 +86,27 @@ export class Cat extends Actor {
 	async hurl(snowball: Snowball, girl: Girl): Promise<void> {
 		const { sound } = this.stage;
 		const { classList } = this.thing;
+		const body = this.#body;
+		const arm = this.#arm;
 		this.#wag = 3;
 		this.look("smug");
-		this.#body.swell(-0.16);
+		body.swell(-0.16);
 		for (let count = 0; count < 4; count++) {
-			this.#body.swing(count % 2 === 0 ? 50 : -50);
+			body.swing(count % 2 === 0 ? 50 : -50);
 			await Promise.asTimeout(110);
 		}
 		classList.add("armed");
-		this.#arm.turn(62);
+		arm.turn(62);
 		await Promise.asTimeout(260);
-		this.#body.swell(0.12);
-		this.#arm.turn(-38);
+		body.swell(0.12);
+		arm.turn(-38);
 		await Promise.asTimeout(90);
 		classList.remove("armed");
 		sound.play(Tone.toss, 0.9);
-		this.#body.swell(0);
+		body.swell(0);
 		await snowball.fly(new DOMPoint(186, 566), girl.center);
 		sound.play(Tone.splat, 0.8);
-		this.#arm.turn(0);
+		arm.turn(0);
 		await girl.cover();
 		sound.play(Tone.purr, 1);
 		this.look("glad");
@@ -126,8 +128,9 @@ export class Cat extends Actor {
 	}
 
 	update(seconds: number): void {
-		this.#time += seconds * (1.4 + this.#wag);
-		this.#tail.turn(sin(this.#time) * (6 + this.#wag * 4));
+		const wag = this.#wag;
+		this.#time += seconds * (1.4 + wag);
+		this.#tail.turn(sin(this.#time) * (6 + wag * 4));
 		super.update(seconds);
 		if (random.boolean(seconds * 0.25)) this.#ears[random.boolean() ? 0 : 1].swing(260);
 	}
@@ -157,6 +160,7 @@ export class Rabbit extends Actor {
 	}
 
 	async act(deed: Deed, point: DOMPoint): Promise<void> {
+		const spots = Rabbit.#spots;
 		if (this.#busy) return;
 		this.#busy = true;
 		const { sound, particles } = this.stage;
@@ -167,7 +171,7 @@ export class Rabbit extends Actor {
 			sound.play(Tone.pop, 1.7);
 			await gHopper.animate([{ translate: "0 0" }, { translate: "0 -10px", offset: 0.3 }, { translate: "0 46px" }], { duration: 300, fill: "forwards" }).finished;
 			await Promise.asTimeout(500);
-			this.#spot = (this.#spot + 1) % Rabbit.#spots.length;
+			this.#spot = (this.#spot + 1) % spots.length;
 			this.#stand();
 			const [animation] = gHopper.getAnimations();
 			await this.play(gHopper, [{ translate: "0 46px" }, { translate: "0 -8px", offset: 0.7 }, { translate: "0 0" }], 420);
@@ -175,14 +179,14 @@ export class Rabbit extends Actor {
 			this.#busy = false;
 			return;
 		}
-		const [x, y] = Rabbit.#spots[this.#spot];
+		const [x, y] = spots[this.#spot];
 		sound.play(Tone.pop, 1.4);
 		particles.burst(new DOMPoint(x, y + 10), Bit.snow, 10);
 		const frames: Keyframe[] = [];
 		const hops = 5;
 		for (let index = 0; index <= hops * 4; index++) {
 			const part = index / (hops * 4);
-			const wave = sin(index % 4 / 4 * Math.PI);
+			const wave = sin(index % 4 / 4 * PI);
 			frames.push({ translate: `${-part * 150}px ${-24 - wave * 34 * (1 - part * 0.6) - part * 8}px`, scale: `${1 - part * 0.7 - wave * 0.05} ${1 - part * 0.7 + wave * 0.12}`, rotate: `${-10 + index % 4 * 6}deg`, opacity: part > 0.94 ? 0 : 1 });
 		}
 		this.thing.classList.add("free");
@@ -264,15 +268,17 @@ export class Bird extends Actor {
 	}
 
 	async flee(): Promise<void> {
+		const perches = Bird.#perches;
+		const puffer = this.#puffer;
 		if (this.#busy) return;
 		this.#busy = true;
 		const { sound, particles } = this.stage;
 		const { thing } = this;
 		const { classList } = thing;
-		const [x, y] = Bird.#perches[this.#perch];
-		this.#perch = (this.#perch + 1) % Bird.#perches.length;
-		const [x2, y2] = Bird.#perches[this.#perch];
-		this.#puffer.swell(0);
+		const [x, y] = perches[this.#perch];
+		this.#perch = (this.#perch + 1) % perches.length;
+		const [x2, y2] = perches[this.#perch];
+		puffer.swell(0);
 		classList.add("flying");
 		sound.play(Tone.flutter, 1.2);
 		particles.burst(new DOMPoint(x, y - 12), Bit.feather, 6);
@@ -280,13 +286,13 @@ export class Bird extends Actor {
 		const dy = y2 - y;
 		const frames = Array.from({ length: 13 }, (unused, index): Keyframe => {
 			const part = index / 12;
-			const loop = part * 2 * Math.PI;
-			return { translate: `${dx * part + sin(loop) * 80}px ${dy * part - sin(part * Math.PI) * 110 + sin(loop * 2) * 14}px` };
+			const loop = part * 2 * PI;
+			return { translate: `${dx * part + sin(loop) * 80}px ${dy * part - sin(part * PI) * 110 + sin(loop * 2) * 14}px` };
 		});
 		await thing.animate(frames, { duration: 2600, easing: "ease-in-out" }).finished;
 		thing.setAttribute("transform", `translate(${x2 - 182} ${y2 - 347})`);
 		classList.remove("flying", "angry");
-		this.#puffer.squash(2.4);
+		puffer.squash(2.4);
 		sound.play(Tone.chirp, 1.3);
 		this.#busy = false;
 	}

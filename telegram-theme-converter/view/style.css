@@ -1,8 +1,303 @@
-body {
-	max-width: 60rem;
-	margin-inline: auto;
+/* Page */
+:root {
+	--size-column: min(100%, calc(36 * var(--size-standart)));
+	--size-preview: calc(13 * var(--size-standart));
 }
 
-table#table-report-keys {
-	width: 100%;
+main {
+	inline-size: var(--size-column);
+	min-block-size: 100dvh;
+	margin-inline: auto;
+	overflow-wrap: anywhere;
+}
+
+div#status {
+	scroll-margin-block: var(--size-gap);
+
+	&:not([data-stage="idle"]) {
+		padding-inline-start: var(--size-gap);
+		border-inline-start: var(--size-separator) solid var(--color-highlight);
+	}
+
+	&:is([data-stage="refused"], [data-stage="offline"]) {
+		border-color: var(--color-error);
+	}
+}
+
+/* Source */
+section#source {
+	border: var(--size-small-separator) dashed var(--color-light-negative);
+	text-align: center;
+
+	&[data-compact="false"] {
+		flex: 1;
+	}
+}
+
+button#choose span.icon {
+	--url: url(../../assets/icons/file-arrow-up.svg);
+}
+
+p#hover {
+	position: fixed;
+	inset: var(--size-large-gap);
+	z-index: 2;
+	border: var(--size-separator) dashed var(--color-highlight);
+	opacity: 0.9;
+	pointer-events: none;
+}
+
+/* Result */
+button#download {
+	position: sticky;
+	inset-block-end: var(--size-gap);
+	z-index: 1;
+	color: rgb(0, 0, 0);
+	box-shadow: 0 0 0 var(--size-gap) var(--color-main);
+
+	&:hover,
+	&:active {
+		opacity: 1;
+		filter: brightness(1.1);
+	}
+
+	& span.icon {
+		--url: url(../../assets/icons/download.svg);
+	}
+}
+
+div#previews {
+	overflow: auto hidden;
+	scroll-snap-type: x mandatory;
+	overscroll-behavior-inline: contain;
+	scrollbar-width: none;
+
+	& > figure {
+		flex: 1 0 min(88%, var(--size-preview));
+		min-inline-size: 0;
+		scroll-snap-align: start;
+		container-type: inline-size;
+	}
+}
+
+div#switch {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+
+	& > button[aria-pressed="true"] {
+		background-color: var(--color-main);
+		box-shadow: inset 0 0 0 var(--size-small-separator) var(--color-highlight);
+	}
+}
+
+/* Report */
+summary {
+	cursor: pointer;
+}
+
+ul.names {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(9 * var(--size-standart))), 1fr));
+	gap: var(--size-small-gap) var(--size-gap);
+	list-style: none;
+	padding-block-end: var(--size-gap);
+
+	&,
+	& > li {
+		-moz-user-select: text;
+		-webkit-user-select: text;
+		user-select: text;
+		cursor: text;
+	}
+}
+
+/* Drawing */
+div.drawing {
+	--size-letter: min(4cqi, var(--size-small-standart));
+	--size-space: calc(var(--size-letter) / 2);
+
+	flex: 1;
+	display: grid;
+	overflow: hidden;
+	font-size: var(--size-letter);
+	line-height: 1.3;
+	background-color: var(--color-back);
+	border: var(--size-small-separator) solid var(--color-light-negative);
+
+	&[data-platform="Android"] {
+		grid-template-rows: auto 1fr;
+	}
+
+	&[data-platform="Desktop"] {
+		--size-letter: clamp(var(--size-standart) / 3.5, 2.7cqi, var(--size-small-standart));
+
+		grid-template-columns: 2fr 3fr;
+		min-block-size: calc(26 * var(--size-letter));
+	}
+
+	& > section {
+		min-inline-size: 0;
+		display: flex;
+		flex-direction: column;
+	}
+
+	& header {
+		padding: var(--size-space);
+		font-weight: 600;
+		background-color: var(--color-bar);
+		color: var(--color-title);
+	}
+
+	& ul {
+		list-style: none;
+	}
+
+	& li {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		column-gap: var(--size-space);
+		align-items: center;
+		padding: var(--size-space);
+
+		& > i {
+			grid-row: 1 / 3;
+			display: grid;
+			place-items: center;
+			inline-size: calc(2.2 * var(--size-letter));
+			aspect-ratio: 1;
+			border-radius: 50%;
+			font-style: normal;
+			color: var(--color-letter);
+		}
+
+		&:nth-child(1) > i {
+			background-color: var(--color-peer-1);
+		}
+
+		&:nth-child(2) > i {
+			background-color: var(--color-peer-2);
+		}
+
+		&:nth-child(3) > i {
+			background-color: var(--color-peer-3);
+		}
+
+		&:nth-child(4) > i {
+			background-color: var(--color-peer-4);
+		}
+
+		& > :is(b, span) {
+			white-space: nowrap;
+			overflow: hidden;
+		}
+
+		& > b {
+			color: var(--color-name);
+		}
+
+		& > span {
+			color: var(--color-message);
+		}
+
+		& > time {
+			justify-self: end;
+			font-size: 80%;
+			color: var(--color-date);
+		}
+
+		& > mark {
+			justify-self: end;
+			min-inline-size: calc(1.4 * var(--size-letter));
+			padding-inline: calc(var(--size-space) / 2);
+			border-radius: var(--size-letter);
+			text-align: center;
+			font-size: 90%;
+			background-color: var(--color-unread);
+			color: var(--color-count);
+		}
+
+		&.selected {
+			background-color: var(--color-selected, transparent);
+
+			& > b {
+				color: var(--color-selected-name, var(--color-name));
+			}
+
+			& > span {
+				color: var(--color-selected-message, var(--color-message));
+			}
+
+			& > time {
+				color: var(--color-selected-date, var(--color-date));
+			}
+		}
+	}
+
+	& div.talk {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		gap: var(--size-space);
+		padding: var(--size-space);
+		background: var(--url-wallpaper, none) center / var(--size-wallpaper, cover) var(--color-wallpaper, color-mix(in srgb, var(--color-back), var(--color-name) 12%));
+
+		& > em {
+			align-self: center;
+			padding-inline: var(--size-space);
+			border-radius: var(--size-letter);
+			font-style: normal;
+			font-size: 90%;
+			background-color: var(--color-service, rgba(0, 0, 0, 0.4));
+			color: var(--color-service-text);
+		}
+
+		& > p {
+			align-self: start;
+			max-inline-size: 85%;
+			padding: calc(var(--size-space) / 2) var(--size-space);
+			border-radius: var(--size-space);
+			background-color: var(--color-in);
+			color: var(--color-in-text);
+
+			& > time {
+				font-size: 80%;
+				color: var(--color-in-time);
+			}
+
+			&.out {
+				align-self: end;
+				background: linear-gradient(var(--color-out-top, var(--color-out)), var(--color-out));
+				color: var(--color-out-text);
+
+				& > time {
+					color: var(--color-out-time);
+				}
+			}
+		}
+	}
+
+	& footer {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: var(--size-space);
+		background-color: var(--color-panel);
+		color: var(--color-hint);
+
+		& > span.icon {
+			--url: url(../../assets/icons/paper-plane.svg);
+
+			inline-size: calc(1.4 * var(--size-letter));
+			block-size: calc(1.4 * var(--size-letter));
+			background-color: var(--color-send);
+		}
+	}
+}
+
+/* Motion */
+@media (prefers-reduced-motion: reduce) {
+	:root,
+	div#previews {
+		scroll-behavior: auto;
+	}
 }

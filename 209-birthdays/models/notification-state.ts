@@ -1,6 +1,6 @@
 "use strict";
 
-import "adaptive-extender/web";
+import "adaptive-extender/core";
 
 //#region Notification state
 export enum NotificationState {

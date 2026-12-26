@@ -9,8 +9,7 @@ export class Warp {
 
 	constructor(paths: Iterable<SVGPathElement>) {
 		for (const path of paths) {
-			const text = path.getAttribute("d");
-			if (text === null) throw new ReferenceError("A path without an outline can not bend");
+			const text = ReferenceError.suppress(path.getAttribute("d"), "A path without an outline can not bend");
 			this.#outlines.set(path, new Outline(text));
 		}
 	}

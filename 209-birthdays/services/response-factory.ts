@@ -10,24 +10,24 @@ export class ResponseFactory {
 		["Access-Control-Allow-Headers"]: "Content-Type",
 	};
 
-	#corsHeaders(): Headers {
+	#headers(): Headers {
 		return new Headers(ResponseFactory.#CORS);
 	}
 
 	preflight(): Response {
-		return new Response(null, { status: 204, headers: this.#corsHeaders() });
+		return new Response(null, { status: 204, headers: this.#headers() });
 	}
 
 	json(body: unknown): Response {
-		return Response.json(body, { headers: this.#corsHeaders() });
+		return Response.json(body, { headers: this.#headers() });
 	}
 
 	noContent(): Response {
-		return new Response(null, { status: 204, headers: this.#corsHeaders() });
+		return new Response(null, { status: 204, headers: this.#headers() });
 	}
 
 	error(status: number, message: string): Response {
-		return new Response(message, { status, headers: this.#corsHeaders() });
+		return new Response(message, { status, headers: this.#headers() });
 	}
 }
 //#endregion

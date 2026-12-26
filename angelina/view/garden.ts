@@ -109,7 +109,8 @@ export class Tree extends Actor {
 	constructor(gThing: SVGGElement, stage: Stage) {
 		super(gThing, stage);
 		this.#trunk = this.joint("g[data-part='trunk']", 90, 3.4);
-		for (const selector of ["g[data-part='trunk'] > g > g[data-part='bough']", "g[data-part='bough'] g[data-part='bough']", "g[data-part='bough'] g[data-part='bough'] g[data-part='bough']"]) this.#boughs.push(this.joint(selector, 70 - this.#boughs.length * 14, 2.6));
+		const boughs = this.#boughs;
+		for (const selector of ["g[data-part='trunk'] > g > g[data-part='bough']", "g[data-part='bough'] g[data-part='bough']", "g[data-part='bough'] g[data-part='bough'] g[data-part='bough']"]) boughs.push(this.joint(selector, 70 - boughs.length * 14, 2.6));
 	}
 
 	hang(count: number): void {
@@ -226,35 +227,39 @@ export class Snowman extends Actor {
 
 	async #doff(side: number): Promise<void> {
 		const { sound, particles } = this.stage;
+		const left = this.#left;
+		const right = this.#right;
+		const jelly = this.#jelly;
 		sound.play(Tone.pop, 1.2);
 		this.look("wow");
-		this.#left.turn(-55);
-		this.#right.turn(55);
+		left.turn(-55);
+		right.turn(55);
 		await this.play(this.part("g[data-part='topper']"), [{ translate: "0 0", rotate: "0deg" }, { translate: `${side * 18}px -84px`, rotate: `${side * 260}deg`, offset: 0.45 }, { translate: "0 -30px", rotate: `${side * 620}deg`, offset: 0.8, easing: "ease-in" }, { translate: "0 0", rotate: `${side * 720}deg` }], 1150);
 		sound.play(Tone.click, 0.9);
 		this.#skull.squash(3);
 		this.#topper.squash(2);
-		this.#left.turn(0);
-		this.#right.turn(0);
+		left.turn(0);
+		right.turn(0);
 		particles.burst(new DOMPoint(314, 440), Bit.snow, 6);
 		this.look("glad");
-		this.#jelly.turn(-13);
+		jelly.turn(-13);
 		await Promise.asTimeout(620);
-		this.#jelly.turn(0);
+		jelly.turn(0);
 		await Promise.asTimeout(900);
 		this.look("calm");
 	}
 
 	async #flinch(side: number): Promise<void> {
 		const { sound, particles } = this.stage;
+		const skull = this.#skull;
 		const gMess = this.part("g.mess");
 		gMess.classList.add("shown");
 		this.look("shut");
-		this.#skull.swing(side * 190);
+		skull.swing(side * 190);
 		await Promise.asTimeout(750);
 		sound.play(Tone.cloth, 1.3);
 		for (let count = 0; count < 4; count++) {
-			this.#skull.swing(count % 2 === 0 ? 300 : -300);
+			skull.swing(count % 2 === 0 ? 300 : -300);
 			await Promise.asTimeout(110);
 		}
 		gMess.classList.remove("shown");
@@ -264,24 +269,26 @@ export class Snowman extends Actor {
 
 	async #sneeze(): Promise<void> {
 		const { sound, particles } = this.stage;
+		const skull = this.#skull;
+		const jelly = this.#jelly;
 		const gCarrot = this.part("g[data-part='carrot']");
 		this.look("shut");
 		for (let count = 0; count < 3; count++) {
-			this.#skull.turn(-6 - count * 5);
-			this.#jelly.swell(0.04 * (count + 1));
+			skull.turn(-6 - count * 5);
+			jelly.swell(0.04 * (count + 1));
 			void this.play(gCarrot, [{ rotate: "0deg" }, { rotate: "-12deg" }, { rotate: "9deg" }, { rotate: "0deg" }], 200);
 			await Promise.asTimeout(260);
 		}
 		sound.play(Tone.puff, 1.6);
-		this.#skull.turn(0);
-		this.#skull.swing(330);
-		this.#jelly.swell(0);
+		skull.turn(0);
+		skull.swing(330);
+		jelly.swell(0);
 		this.#wave(420);
 		this.look("wow");
 		particles.burst(new DOMPoint(336, 460), Bit.snow, 10);
 		await this.play(gCarrot, [{ translate: "0 0", rotate: "0deg" }, { translate: "34px -26px", rotate: "200deg", offset: 0.35 }, { translate: "46px 8px", rotate: "420deg", offset: 0.55 }, { translate: "20px -34px", rotate: "560deg", offset: 0.8 }, { translate: "0 0", rotate: "720deg" }], 1300);
 		sound.play(Tone.pop, 1.5);
-		this.#skull.squash(1.4);
+		skull.squash(1.4);
 		this.look("glad");
 		await Promise.asTimeout(700);
 		this.look("calm");
@@ -289,11 +296,14 @@ export class Snowman extends Actor {
 
 	async #behead(): Promise<void> {
 		const { sound, particles } = this.stage;
+		const left = this.#left;
+		const right = this.#right;
+		const jelly = this.#jelly;
 		const gSkull = this.part("g[data-part='skull']");
 		sound.play(Tone.pop, 0.8);
 		this.look("wow");
-		this.#left.turn(-70);
-		this.#right.turn(70);
+		left.turn(-70);
+		right.turn(70);
 		const fall = gSkull.animate([{ translate: "0 0", rotate: "0deg" }, { translate: "-14px -20px", rotate: "-40deg", offset: 0.2 }, { translate: "-44px 72px", rotate: "-200deg", offset: 0.5, easing: "ease-out" }, { translate: "-54px 60px", rotate: "-270deg", offset: 0.6, easing: "ease-in" }, { translate: "-66px 74px", rotate: "-360deg", offset: 0.75 }, { translate: "-72px 74px", rotate: "-378deg", offset: 0.88 }, { translate: "-70px 74px", rotate: "-370deg" }], { duration: 1200, fill: "forwards" });
 		await Promise.asTimeout(600);
 		particles.burst(new DOMPoint(268, 548), Bit.snow, 10);
@@ -303,19 +313,19 @@ export class Snowman extends Actor {
 			this.#wave(count % 2 === 0 ? 380 : -380);
 			await Promise.asTimeout(170);
 		}
-		this.#jelly.turn(-17);
+		jelly.turn(-17);
 		await Promise.asTimeout(420);
 		sound.play(Tone.slide, 1.6);
 		const back = gSkull.animate([{ translate: "-70px 74px", rotate: "-370deg" }, { translate: "-34px -48px", rotate: "-180deg", offset: 0.6 }, { translate: "0 0", rotate: "0deg" }], { duration: 560, easing: "ease-in", fill: "forwards" });
-		this.#jelly.turn(0);
+		jelly.turn(0);
 		await back.finished;
 		fall.cancel();
 		back.cancel();
 		sound.play(Tone.pop, 1.1);
-		this.#jelly.squash(2.4);
+		jelly.squash(2.4);
 		this.#skull.squash(3);
-		this.#left.turn(0);
-		this.#right.turn(0);
+		left.turn(0);
+		right.turn(0);
 		this.look("glad");
 		await Promise.asTimeout(1000);
 		this.look("calm");
@@ -323,11 +333,12 @@ export class Snowman extends Actor {
 
 	async #giggle(): Promise<void> {
 		const { sound } = this.stage;
+		const jelly = this.#jelly;
 		sound.play(Tone.giggle, 0.8);
 		this.look("glad");
 		for (let count = 0; count < 7; count++) {
-			this.#jelly.swing(count % 2 === 0 ? 70 : -70);
-			this.#jelly.squash(1.1);
+			jelly.swing(count % 2 === 0 ? 70 : -70);
+			jelly.squash(1.1);
 			this.#wave(count % 2 === 0 ? 260 : -260);
 			await Promise.asTimeout(125);
 		}
@@ -337,14 +348,15 @@ export class Snowman extends Actor {
 
 	async #swell(): Promise<void> {
 		const { sound, particles } = this.stage;
+		const jelly = this.#jelly;
 		this.look("wow");
-		this.#jelly.swell(-0.3);
+		jelly.swell(-0.3);
 		sound.play(Tone.crunch, 0.6);
 		await Promise.asTimeout(900);
 		this.look("shut");
-		this.#jelly.swell(0.16);
+		jelly.swell(0.16);
 		await Promise.asTimeout(420);
-		this.#jelly.swell(0);
+		jelly.swell(0);
 		sound.play(Tone.puff, 0.9);
 		for (const x of [288, 314, 340]) particles.burst(new DOMPoint(x, 510), Bit.snow, 9);
 		this.look("glad");
@@ -380,6 +392,7 @@ export class Shell extends Actor {
 
 	async act(deed: Deed, point: DOMPoint): Promise<void> {
 		const { sound, particles } = this.stage;
+		const lid = this.#lid;
 		const gSeabed = this.part("g[data-part='seabed']");
 		const heart = new DOMPoint(32, 606);
 		switch (deed) {
@@ -400,15 +413,15 @@ export class Shell extends Actor {
 			particles.burst(heart, Bit.star, 7);
 			return;
 		case Deed.surge:
-			this.#lid.turn(-62);
+			lid.turn(-62);
 			sound.play(Tone.creak, 1.6);
 			await Promise.asTimeout(420);
 			particles.burst(heart, Bit.star, 12);
 			return this.#wash(1);
 		default:
-			this.#lid.turn(-20);
+			lid.turn(-20);
 			await Promise.asTimeout(200);
-			this.#lid.turn(-62);
+			lid.turn(-62);
 			return this.#wash(0.55);
 		}
 	}
@@ -443,6 +456,7 @@ export class Box extends Actor {
 
 	async act(deed: Deed, point: DOMPoint): Promise<void> {
 		const { sound, light, particles } = this.stage;
+		const lid = this.#lid;
 		const gCrate = this.part("g[data-part='crate']");
 		const heart = new DOMPoint(298, 612);
 		switch (deed) {
@@ -456,7 +470,7 @@ export class Box extends Actor {
 			particles.burst(heart, Bit.snow, 10);
 			for (let count = 0; count < 3; count++) {
 				sound.play(Tone.knock, 1.4 + count * 0.1);
-				this.#lid.swing(-90);
+				lid.swing(-90);
 				await this.play(gCrate, [{ translate: "0 0", rotate: "0deg" }, { translate: "0 -7px", rotate: count % 2 === 0 ? "5deg" : "-5deg" }, { translate: "0 0", rotate: "0deg" }], 240);
 			}
 			return;
@@ -464,7 +478,7 @@ export class Box extends Actor {
 			sound.play(Tone.cloth, 1.2);
 			await this.play(gCrate, [{ scale: "1 1" }, { scale: "1.12 0.82" }, { scale: "0.94 1.12" }, { scale: "1 1" }], 420);
 			this.thing.classList.add("open");
-			this.#lid.turn(-112);
+			lid.turn(-112);
 			sound.play(Tone.sparkle, 1);
 			light.turn(Glow.box, 1);
 			particles.burst(new DOMPoint(298, 596), Bit.confetti, 18);

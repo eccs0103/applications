@@ -1,7 +1,7 @@
 "use strict";
 
-import "adaptive-extender/web";
-import { Timespan } from "adaptive-extender/web";
+import "adaptive-extender/core";
+import { Timespan } from "adaptive-extender/core";
 import { type GroupMember } from "./group.js";
 
 //#region Selection content

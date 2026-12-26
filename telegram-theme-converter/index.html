@@ -5,7 +5,7 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<meta name="generator" content="1.3.0">
-	<meta name="title" content="Personal webpage">
+	<meta name="title" content="Telegram theme converter">
 	<meta name="author" content="eccs0103">
 	<meta name="color-scheme" content="system">
 	<meta name="description" content="Two-way conversion between Telegram Android (.attheme) and Telegram Desktop (.tdesktop-theme) themes.">
@@ -14,49 +14,17 @@
 	<meta name="language" content="English">
 	<meta name="revisit-after" content="1 days">
 	<title>Telegram theme converter - Personal applications</title>
-	<link rel="shortcut icon" href="../assets/icons/cake.png" media="(prefers-color-scheme: light)">
-	<link rel="shortcut icon" href="../assets/icons/cake-inverted.png" media="(prefers-color-scheme: dark)">
+	<link rel="shortcut icon" href="../assets/icons/palette.svg" media="(prefers-color-scheme: light)">
+	<link rel="shortcut icon" href="../assets/icons/palette-inverted.svg" media="(prefers-color-scheme: dark)">
 	<link rel="stylesheet" href="../styles/global.css">
 	<link rel="stylesheet" href="../styles/themes/material.css">
 	<link rel="stylesheet" href="./view/style.css">
 	<script type="module" src="../environment/services/analytics-service.ts"></script>
-	<script type="module" src="./controllers/app-controller.ts"></script>
+	<script type="module" src="./controllers/app-controller.tsx"></script>
 </head>
 
-<body class="with-inline-padding with-block-padding with-inline-gap with-block-gap flex column">
-	<h2>Telegram theme converter</h2>
-	<p>Converts between Telegram Android (<code>.attheme</code>) and Telegram Desktop (<code>.tdesktop-theme</code>) themes, in either direction.</p>
-	<section class="option">
-		<label class="title" for="input-source">Source theme</label>
-		<input id="input-source" type="file" accept=".attheme,.tdesktop-theme" class="value">
-		<dfn id="definition-source" class="definition"></dfn>
-	</section>
-	<section class="option">
-		<span class="title">Direction</span>
-		<span id="span-direction" class="value"></span>
-		<dfn id="definition-direction" class="definition">Detected automatically from the source file extension.</dfn>
-	</section>
-	<button id="button-convert" type="button" disabled>Convert</button>
-	<hr class="layer">
-	<div id="div-report" class="flex column with-block-gap" hidden>
-		<h4>Coverage report</h4>
-		<section class="option">
-			<span class="title">Copied</span>
-			<span id="span-report-copied" class="value"></span>
-		</section>
-		<section class="option">
-			<span class="title">Left to the app default</span>
-			<span id="span-report-defaulted" class="value"></span>
-		</section>
-		<section class="option">
-			<span class="title">No counterpart</span>
-			<span id="span-report-dropped" class="value"></span>
-		</section>
-		<details id="details-report-keys">
-			<summary>Per-key breakdown</summary>
-			<table id="table-report-keys"></table>
-		</details>
-	</div>
+<body>
+	<div id="root"></div>
 </body>
 
 </html>

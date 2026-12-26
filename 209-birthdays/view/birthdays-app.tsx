@@ -51,23 +51,23 @@ function useSelectionContent(member: GroupMember | null, timer: Timer): Selectio
 export function BirthdaysApp({ members, settings, notifications, timer }: BirthdaysAppProps): ReactElement {
 	const [indexSelection] = useState<number>(settings.readSelection.bind(settings));
 	const [memberSelection, setMemberSelection] = useState<GroupMember | null>(() => members.at(indexSelection) ?? null);
-	const [notificationsState, setNotificationsState] = useState<NotificationState>(NotificationState.idle);
+	const [state, setState] = useState<NotificationState>(NotificationState.idle);
 
 	const content = useSelectionContent(memberSelection, timer);
 
 	useEffect(() => {
-		const bootstrap = async (): Promise<void> => setNotificationsState(await notifications.bootstrap());
+		const bootstrap = async (): Promise<void> => setState(await notifications.bootstrap());
 		void bootstrap();
 	}, [notifications]);
 
-	const toggle = async (): Promise<void> => setNotificationsState(await notifications.toggle());
+	const toggle = async (): Promise<void> => setState(await notifications.toggle());
 
 	return (
 		<>
 			<ScrollPicker members={members} selection={indexSelection} onSelect={setMemberSelection} onCommit={settings.writeSelection.bind(settings)} />
 			<hr className="layer" />
 			<SelectionDisplay content={content} />
-			<NotificationsToggle supported={notifications.supported} state={notificationsState} onToggle={toggle} />
+			<NotificationsToggle supported={notifications.supported} state={state} onToggle={toggle} />
 		</>
 	);
 }

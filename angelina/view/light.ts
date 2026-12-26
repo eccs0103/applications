@@ -137,9 +137,7 @@ export class Light {
 	}
 
 	#context(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
-		const context = canvas.getContext("2d");
-		if (context === null) throw new ReferenceError("Canvas context is not available");
-		return context;
+		return ReferenceError.suppress(canvas.getContext("2d"), "Canvas context is not available");
 	}
 
 	#spring(glow: Glow): Spring {

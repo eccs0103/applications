@@ -23,13 +23,6 @@ div#scroll-picker {
 
 	&::-webkit-scrollbar {
 		display: none;
-		-ms-overflow-style: none;
-	}
-}
-
-@supports(scrollbar-width: none) {
-	div#scroll-picker::-webkit-scrollbar {
-		scrollbar-width: none;
 	}
 }
 
@@ -44,10 +37,6 @@ button.picker-item.selected {
 
 button.picker-item:not(.selected) dfn.subtitle {
 	display: none;
-}
-
-dialog.loader img[alt="Logo"] {
-	content: url(../../assets/icons/loading.gif);
 }
 
 button#notifications-toggle {

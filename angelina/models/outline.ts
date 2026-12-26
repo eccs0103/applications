@@ -109,7 +109,7 @@ export class Outline {
 	}
 
 	bend(bend: Bend): string {
-		return this.#segments.map(segment => segment.bend(bend)).join("");
+		return this.#segments.map(segment => segment.bend(bend)).join(String.empty);
 	}
 }
 //#endregion

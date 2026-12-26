@@ -23,7 +23,7 @@ export class PushReport {
 		outcomes.set(endpoint, outcome);
 	}
 
-	countBy(outcome: PushOutcome): number {
+	#countBy(outcome: PushOutcome): number {
 		let count = 0;
 		for (const recorded of this.#outcomes.values()) {
 			if (recorded === outcome) count++;
@@ -31,22 +31,20 @@ export class PushReport {
 		return count;
 	}
 
-	get size(): number { return this.#outcomes.size; }
-
 	describe(): string {
 		const due = this.#due;
-		const delivered = this.countBy(PushOutcome.delivered);
-		const expired = this.countBy(PushOutcome.expired);
-		const rejected = this.countBy(PushOutcome.rejected);
+		const delivered = this.#countBy(PushOutcome.delivered);
+		const expired = this.#countBy(PushOutcome.expired);
+		const rejected = this.#countBy(PushOutcome.rejected);
 		return `Reminder run: ${due.length} due (${due.join(", ")}), ${delivered} delivered, ${expired} expired, ${rejected} rejected.`;
 	}
 
 	toJSON(): object {
 		return {
 			due: this.#due,
-			delivered: this.countBy(PushOutcome.delivered),
-			expired: this.countBy(PushOutcome.expired),
-			rejected: this.countBy(PushOutcome.rejected),
+			delivered: this.#countBy(PushOutcome.delivered),
+			expired: this.#countBy(PushOutcome.expired),
+			rejected: this.#countBy(PushOutcome.rejected),
 		};
 	}
 }

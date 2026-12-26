@@ -27,8 +27,7 @@ class Bulb {
 	}
 
 	get center(): DOMPoint {
-		const matrix = this.#gBulb.getScreenCTM();
-		if (matrix === null) throw new ReferenceError("The garland is not visible");
+		const matrix = ReferenceError.suppress(this.#gBulb.getScreenCTM(), "The garland is not visible");
 		return new DOMPoint(0, 11).matrixTransform(matrix);
 	}
 
@@ -182,15 +181,14 @@ export class Garland extends EventTarget {
 	}
 
 	#bulb(find: Find): Bulb {
-		const bulb = this.#bulbs.get(find);
-		if (bulb === undefined) throw new ReferenceError(`No bulb for '${find}'`);
-		return bulb;
+		return ReferenceError.suppress(this.#bulbs.get(find), `No bulb for '${find}'`);
 	}
 
 	#count(): void {
-		const { size } = this.#bulbs;
+		const bulbs = this.#bulbs;
+		const { size } = bulbs;
 		let lit = 0;
-		for (const bulb of this.#bulbs.values()) lit += Number(bulb.lit);
+		for (const bulb of bulbs.values()) lit += Number(bulb.lit);
 		this.#textCount.textContent = `${lit} / ${size}`;
 		this.#buttonGarland.setAttribute("aria-label", `Trophies: ${lit} of ${size}. Open the album`);
 		this.#engine.launched = true;
@@ -264,13 +262,14 @@ export class Garland extends EventTarget {
 	}
 
 	#perform(before: number, now: number): void {
+		const width = Garland.#width;
 		const still = Garland.#motion.matches;
 		for (const [row, bulbs] of this.#rows.entries()) {
 			for (const [index, bulb] of bulbs.entries()) {
 				const star = row === 0 && index === Garland.#half;
 				if (still) bulb.shine(Number(star ? now > 4.8 : bulb.lit || now > index * 0.3));
 				else if (star) bulb.shine(Garland.#wait(now));
-				else bulb.shine(Garland.#glow(now, abs(row * Garland.#width - this.#strands[row].x(index)), index + row));
+				else bulb.shine(Garland.#glow(now, abs(row * width - this.#strands[row].x(index)), index + row));
 			}
 		}
 		const beats = Garland.#beats;
@@ -278,7 +277,7 @@ export class Garland extends EventTarget {
 		if (beat < 0 || still) return;
 		const last = beat === beats.length - 1;
 		const place = beat % 2 === 0 ? 90 : 270;
-		this.#sway(last ? Garland.#width / 2 : place, last ? 300 : 90);
+		this.#sway(last ? width / 2 : place, last ? 300 : 90);
 		if (!last) return;
 		this.#hop.push(8);
 		for (const bulb of this.#bulbs.values()) bulb.swell(6);

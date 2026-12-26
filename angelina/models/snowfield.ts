@@ -39,7 +39,8 @@ export class Pile {
 
 	holds(x: number, y: number): boolean {
 		const size = this.#size;
-		return abs(x - this.#x) < 18 + size * 2 && y > this.#y - 16 - size * 7 && y < this.#y + 16;
+		const y2 = this.#y;
+		return abs(x - this.#x) < 18 + size * 2 && y > y2 - 16 - size * 7 && y < y2 + 16;
 	}
 
 	grow(): void {

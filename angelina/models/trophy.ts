@@ -63,9 +63,7 @@ export class Trophy {
 	}
 
 	static of(find: Find): Trophy {
-		const trophy = Trophy.#all.get(Trophy.grade(find))?.get(find);
-		if (trophy === undefined) throw new ReferenceError(`No trophy for '${find}'`);
-		return trophy;
+		return ReferenceError.suppress(Trophy.#all.get(Trophy.grade(find))?.get(find), `No trophy for '${find}'`);
 	}
 
 	static grade(find: Find): Grade {

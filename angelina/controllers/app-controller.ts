@@ -42,7 +42,7 @@ class AppController extends Controller {
 		const dialogFight = body.getElement(HTMLDialogElement, "dialog#fight");
 		const fight = new FightGame(dialogFight, scene.girl, sound);
 
-		const refresh = () => {
+		const refresh = (): void => {
 			sound.muted = content.muted;
 			const { ambience } = sound;
 			ambience.wind = content.wind;
@@ -51,13 +51,13 @@ class AppController extends Controller {
 			if (!staged) cell.content = content;
 		};
 		let ended = false;
-		const finish = () => {
+		const finish = (): void => {
 			if (!ended || toaster.busy || body.querySelector("dialog:modal") !== null) return;
 			ended = false;
 			void scene.celebrate();
 			void garland.finale();
 		};
-		const discover = (event: FindEvent) => {
+		const discover = (event: FindEvent): void => {
 			const finds = content.discover(event.find);
 			if (finds.length === 0) return;
 			for (const find of finds) toaster.show(find);
@@ -100,7 +100,7 @@ class AppController extends Controller {
 		dialogAlbum.addEventListener("close", event => finish());
 		toaster.addEventListener("find", event => album.open(event.find));
 		album.addEventListener("change", event => refresh());
-		const visit = (audience: Audience) => {
+		const visit = (audience: Audience): void => {
 			location.search = `?for=${audience}`;
 		};
 		if (staged) {
@@ -109,7 +109,7 @@ class AppController extends Controller {
 			autoplay.addEventListener("leave", event => visit(Audience.developers));
 			return;
 		}
-		const invite = async () => {
+		const invite = async (): Promise<void> => {
 			if (Invitation.possible && !content.windowed) {
 				content.windowed = await Invitation.ask(body.getElement(HTMLDialogElement, "dialog#invitation")) === Answer.refuse;
 				refresh();

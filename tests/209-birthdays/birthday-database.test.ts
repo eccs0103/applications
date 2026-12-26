@@ -4,11 +4,9 @@ import "adaptive-extender/node";
 import { describe, it, expect } from "vitest";
 import { BirthdayDatabase } from "../../209-birthdays/models/birthday-database.js";
 
-function database(name: string, birthday: string): BirthdayDatabase {
-	return BirthdayDatabase.import({ members: [{ name, surname: String.empty, birthday }] }, "test-database");
-}
-
 describe("BirthdayDatabase.reminders", () => {
+	const database = (name: string, birthday: string): BirthdayDatabase => BirthdayDatabase.import({ members: [{ name, surname: String.empty, birthday }] }, "test-database");
+
 	it("includes a member whose birthday is today", () => {
 		const today = new Date(2026, 4, 17);
 		const [[, days]] = database("Արման", "2004-05-17").reminders(today);
