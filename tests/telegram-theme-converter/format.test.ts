@@ -1,7 +1,7 @@
 "use strict";
 
 import "adaptive-extender/node";
-import { Color, ColorFormats } from "adaptive-extender/node";
+import { Color } from "adaptive-extender/node";
 import { describe, it, expect } from "vitest";
 import { AtthemeReader } from "../../telegram-theme-converter/services/attheme-reader.js";
 import { AtthemeWriter } from "../../telegram-theme-converter/services/attheme-writer.js";
@@ -37,6 +37,19 @@ describe("Argb", () => {
 	});
 });
 
+describe("Exact colors", () => {
+	it("writes all 256 alpha values unchanged in both formats", () => {
+		const colors = new Map<string, Color>();
+		for (let alpha = 0; alpha < 256; alpha++) colors.set(`key${alpha}`, Argb.toColor(((alpha << 24) | 0x123456) | 0));
+		const order = [...colors.keys()];
+		const { colors: android } = AtthemeReader.read(AtthemeWriter.writeText(colors, order, -1, TestData.codec), TestData.codec);
+		const desktop = PaletteReader.read(TestData.codec.decode(PaletteWriter.write(colors, order, TestData.codec)));
+		const alphas = order.map((name, index) => index);
+		expect([...android.values()].map(color => Argb.fromColor(color) >>> 24)).toEqual(alphas);
+		expect([...desktop.values()].map(color => Argb.fromColor(color) >>> 24)).toEqual(alphas);
+	});
+});
+
 describe("AtthemeReader / AtthemeWriter", () => {
 	it("round-trips a color map with no wallpaper", () => {
 		const colors = new Map<string, Color>([
@@ -50,12 +63,29 @@ describe("AtthemeReader / AtthemeWriter", () => {
 		expect(sameColors(parsed, colors)).toBe(true);
 	});
 
-	it("strips the legacy 'key_' prefix and ignores wallpaperFileOffset", () => {
+	it("keeps a key exactly as Telegram names it in the file and skips wallpaperFileOffset", () => {
 		const text = "key_graySectionText=-7762802\nwallpaperFileOffset=1234\nchat_status=-1\n";
 		const { colors } = AtthemeReader.read(new TextEncoder().encode(text), TestData.codec);
-		expect(colors.has("graySectionText")).toBe(true);
-		expect(colors.has("wallpaperFileOffset")).toBe(false);
-		expect(colors.get("chat_status")).toBeDefined();
+		expect([...colors.keys()]).toEqual(["key_graySectionText", "chat_status"]);
+	});
+
+	it("reads '#' colors, a wallpaper link and stray lines the way Android does", () => {
+		const text = "WLS=https://t.me/bg/abc?mode=blur\nend\nchat_inBubble=#102030\nchat_outBubble=#80102030\nchat_status=oops\n";
+		const { colors } = AtthemeReader.read(new TextEncoder().encode(text), TestData.codec);
+		const values = [...colors].map(([name, color]) => [name, Argb.fromColor(color) >>> 0]);
+		expect(values).toEqual([["chat_inBubble", 0xff102030], ["chat_outBubble", 0x80102030], ["chat_status", 0]]);
+	});
+
+	it("makes the four backgrounds opaque that Android always draws opaque", () => {
+		const text = "windowBackgroundWhite=#00102030\nwindowBackgroundGray=#10102030\nactionBarDefault=#80102030\nactionBarDefaultArchived=#01102030\nchat_inBubble=#80102030\n";
+		const { colors } = AtthemeReader.read(new TextEncoder().encode(text), TestData.codec);
+		expect([...colors.values()].map(color => Argb.fromColor(color) >>> 24)).toEqual([255, 255, 255, 255, 128]);
+	});
+
+	it("names every color the way Telegram Android loads it", async () => {
+		const android = await TestData.vocabulary("telegram-android-vocabulary.json");
+		for (const name of ["listSelectorSDK21", "chat_adminText", "chat_inDownCall", "chat_outUpCall", "chat_inAudioPerfomerText", "key_sheet_other", "chat_serviceBackground"]) expect(android.has(name), name).toBe(true);
+		for (const name of ["listSelector", "chat_inAdminText", "chat_inGreenCall", "chat_outGreenCall", "chat_inAudioPerformerText", "sheet_other", "starsGradient1"]) expect(android.has(name), name).toBe(false);
 	});
 
 	it("reproduces official sample files byte-for-byte on a read/rewrite round trip for the keys they declare", async () => {
@@ -125,35 +155,24 @@ describe("PaletteReader / PaletteWriter", () => {
 		expect(sameColors(parsed, colors)).toBe(true);
 	});
 
-	it("resolves references and the '|' fallback to its first alternative", () => {
-		const text = "a: #ff0000ff;\nb: a;\nc: #00ff00 | a; // trailing comment\n";
+	it("reads references, both comment styles and several colors on one line", () => {
+		const text = "/* a: #000000;\n*/ a: #FF0000; b: a; // b: #000000;\nc\n:\n#00ff0080;";
 		const colors = PaletteReader.read(text);
-		const colorA = ReferenceError.suppress(colors.get("a"), "Missing 'a'");
-		const colorB = ReferenceError.suppress(colors.get("b"), "Missing 'b'");
-		const colorC = ReferenceError.suppress(colors.get("c"), "Missing 'c'");
-		expect(sameColor(colorB, colorA)).toBe(true);
-		expect(colorC.toString({ format: ColorFormats.hex, deep: false })).toBe("#00ff00");
+		expect([...colors].map(([name, color]) => [name, Argb.fromColor(color) >>> 0])).toEqual([["a", 0xffff0000], ["b", 0xffff0000], ["c", 0x8000ff00]]);
 	});
 
-	it("seeds resolution from a base map for a partial override film", () => {
-		const seed = new Map<string, Color>([["windowBg", Color.fromRGB(1, 1, 1, 1)]]);
-		const colors = PaletteReader.read("windowFgOver: windowBg;\n", seed);
-		const seeded = ReferenceError.suppress(seed.get("windowBg"), "Missing seed 'windowBg'");
-		const over = ReferenceError.suppress(colors.get("windowFgOver"), "Missing 'windowFgOver'");
-		const background = ReferenceError.suppress(colors.get("windowBg"), "Missing 'windowBg'");
-		expect(sameColor(over, seeded)).toBe(true);
-		expect(sameColor(background, seeded)).toBe(true);
+	it("skips a reference to a color not set before it, like Desktop, and rejects broken syntax", () => {
+		expect(PaletteReader.read("windowFgOver: windowFg; windowFg: #ffffff;").has("windowFgOver")).toBe(false);
+		expect(() => PaletteReader.read("windowBg #ffffff;")).toThrow(SyntaxError);
 	});
 
 	it("reproduces official sample files on a read/rewrite round trip", async () => {
-		const desktop = await TestData.vocabulary("telegram-desktop-vocabulary.json");
-		const base = desktop.lightColors();
 		for (const name of ["day-custom-base.tdesktop-theme", "night-custom-base.tdesktop-theme"]) {
 			const bytes = await TestData.fixture(name);
 			const entries = await ArchiveReader.read(bytes, TestData.codec);
 			const entry = ArchiveReader.find(entries, ["colors.tdesktop-theme", "colors.tdesktop-palette"]);
 			const [, palette] = ReferenceError.suppress(entry, `No palette entry in '${name}'`);
-			const colors = PaletteReader.read(new TextDecoder("utf-8").decode(palette), base);
+			const colors = PaletteReader.read(new TextDecoder("utf-8").decode(palette));
 			const order = [...colors.keys()];
 			const rewritten = PaletteWriter.write(colors, order, TestData.codec);
 			const reparsed = PaletteReader.read(new TextDecoder("utf-8").decode(rewritten));
@@ -236,12 +255,25 @@ describe("DesktopTheme", () => {
 	});
 
 	it("parses official sample archives without error", async () => {
-		const desktop = await TestData.vocabulary("telegram-desktop-vocabulary.json");
-		const base = desktop.lightColors();
 		for (const name of ["day-custom-base.tdesktop-theme", "night-custom-base.tdesktop-theme"]) {
 			const bytes = await TestData.fixture(name);
-			const theme = await DesktopTheme.parse(bytes, TestData.codec, base);
+			const theme = await DesktopTheme.parse(bytes, TestData.codec);
 			expect(theme.colors.size).toBeGreaterThan(0);
 		}
+	});
+
+	it("reads a theme saved as plain palette text, not only a zip", async () => {
+		const { colors, wallpaper } = await DesktopTheme.parse(new TextEncoder().encode("windowBg: #101214;\nboxBg: windowBg;\n"), TestData.codec);
+		expect(wallpaper).toBeNull();
+		expect([...colors].map(([name, color]) => [name, Argb.fromColor(color) >>> 0])).toEqual([["windowBg", 0xff101214], ["boxBg", 0xff101214]]);
+	});
+
+	it("reads 'colors.tdesktop-theme' first when both palettes are in the zip, like Desktop", async () => {
+		const archive = await ArchiveWriter.write([
+			{ name: "colors.tdesktop-palette", content: new TextEncoder().encode("windowBg: #000000;"), stored: true },
+			{ name: "colors.tdesktop-theme", content: new TextEncoder().encode("windowBg: #ffffff;"), stored: true },
+		], TestData.codec);
+		const { colors } = await DesktopTheme.parse(archive, TestData.codec);
+		expect([...colors.values()].map(color => Argb.fromColor(color))).toEqual([-1]);
 	});
 });

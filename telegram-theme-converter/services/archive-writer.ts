@@ -17,28 +17,6 @@ export class ArchiveWriter {
 	static #endSignature: number = 0x06054b50;
 	static #dosDateEpoch: number = 0b0000000000100001;
 
-	static #crcTable: Uint32Array | null = null;
-
-	static #table(): Uint32Array {
-		const crcTable = ArchiveWriter.#crcTable;
-		if (crcTable !== null) return crcTable;
-		const table = new Uint32Array(256);
-		for (let index = 0; index < 256; index++) {
-			let value = index;
-			for (let bit = 0; bit < 8; bit++) value = (value & 1) === 1 ? (0xedb88320 ^ (value >>> 1)) : (value >>> 1);
-			table[index] = value >>> 0;
-		}
-		ArchiveWriter.#crcTable = table;
-		return table;
-	}
-
-	static #crc32(bytes: Readonly<Uint8Array>): number {
-		const table = ArchiveWriter.#table();
-		let crc = 0xffffffff;
-		for (const byte of bytes) crc = table[(crc ^ byte) & 0xff] ^ (crc >>> 8);
-		return (crc ^ 0xffffffff) >>> 0;
-	}
-
 	static async write(entries: readonly ArchiveEntry[], codec: Codec): Promise<Uint8Array> {
 		const dosDateEpoch = ArchiveWriter.#dosDateEpoch;
 		const localChunks: Uint8Array[] = [];
@@ -47,7 +25,7 @@ export class ArchiveWriter {
 
 		for (const entry of entries) {
 			const nameBytes = codec.encode(entry.name);
-			const crc = ArchiveWriter.#crc32(entry.content);
+			const crc = BytesTool.crc32(entry.content);
 			const compressed = entry.stored ? entry.content : await codec.deflate(entry.content);
 			const method = entry.stored ? 0 : 8;
 

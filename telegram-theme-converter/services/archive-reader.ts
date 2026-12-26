@@ -26,6 +26,11 @@ export class ArchiveReader {
 		throw new SyntaxError("End of central directory record not found");
 	}
 
+	static matches(bytes: Readonly<Uint8Array>): boolean {
+		if (bytes.length < ArchiveReader.#endLength) return false;
+		return new DataView(bytes.buffer, bytes.byteOffset).getUint32(0, true) === ArchiveReader.#localSignature;
+	}
+
 	static async read(bytes: Readonly<Uint8Array>, codec: Codec): Promise<Map<string, Uint8Array>> {
 		const eocdOffset = ArchiveReader.#findEnd(bytes);
 		const eocd = new DataView(bytes.buffer, bytes.byteOffset + eocdOffset, ArchiveReader.#endLength);
@@ -61,9 +66,10 @@ export class ArchiveReader {
 	}
 
 	static find(entries: ReadonlyMap<string, Uint8Array>, candidates: readonly string[]): [string, Uint8Array] | null {
-		const lowered = candidates.map(candidate => candidate.toLowerCase());
-		for (const [name, content] of entries) {
-			if (lowered.includes(name.toLowerCase())) return [name, content];
+		for (const candidate of candidates) {
+			for (const [name, content] of entries) {
+				if (name.toLowerCase() === candidate.toLowerCase()) return [name, content];
+			}
 		}
 		return null;
 	}

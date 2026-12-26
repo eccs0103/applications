@@ -11,7 +11,8 @@ export class AtthemeWriter {
 	static writeText(colors: ReadonlyMap<string, Color>, order: readonly string[], wallpaperFileOffset: number, codec: Codec): Uint8Array {
 		const lines: string[] = [`${AtthemeReader.keyWallpaperOffset}=${wallpaperFileOffset}`];
 		for (const name of order) {
-			const color = ReferenceError.suppress(colors.get(name), `Missing color for key '${name}'`);
+			const color = colors.get(name);
+			if (color === undefined) continue;
 			lines.push(`${name}=${Argb.fromColor(color)}`);
 		}
 		return codec.encode(`${lines.join("\n")}\n`);

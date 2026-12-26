@@ -1,7 +1,7 @@
 "use strict";
 
 import "adaptive-extender/core";
-import { Field, Model } from "adaptive-extender/core";
+import { Field, Model, Nullable } from "adaptive-extender/core";
 import { Color } from "adaptive-extender/core";
 
 //#region Palette entry
@@ -9,18 +9,26 @@ export class PaletteEntry extends Model {
 	@Field(String, { name: "name" })
 	name: string;
 
-	@Field(String, { name: "light" })
-	light: string;
+	@Field(Nullable.Of(String), { name: "light" })
+	light: string | null = null;
 
-	@Field(String, { name: "dark" })
-	dark: string;
+	@Field(Nullable.Of(String), { name: "dark" })
+	dark: string | null = null;
 
-	lightColor(): Color {
-		return Color.parse(this.light, { deep: true });
+	@Field(Array.Of(String), { name: "fallbacks" })
+	fallbacks: string[] = [];
+
+	static #parse(value: string | null): Color | null {
+		if (value === null) return null;
+		return Color.parse(value, { deep: true });
 	}
 
-	darkColor(): Color {
-		return Color.parse(this.dark, { deep: true });
+	lightColor(): Color | null {
+		return PaletteEntry.#parse(this.light);
+	}
+
+	darkColor(): Color | null {
+		return PaletteEntry.#parse(this.dark);
 	}
 }
 //#endregion

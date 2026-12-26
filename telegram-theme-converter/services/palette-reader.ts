@@ -5,34 +5,28 @@ import { Color, ColorFormats } from "adaptive-extender/core";
 
 //#region Palette reader
 export class PaletteReader {
-	static #patternDeclaration: RegExp = /^([a-zA-Z][a-zA-Z0-9_]*)\s*:\s*([^;]+);\s*$/;
+	static #patternComment: RegExp = /\/\*[^]*?\*\/|\/\/[^\n]*/g;
+	static #patternDeclaration: RegExp = /(\w+)\s*:\s*(#?\w+)\s*;/g;
+	static #patternHex: RegExp = /^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
-	static #stripComment(line: string): string {
-		const index = line.indexOf("//");
-		return index === -1 ? line : line.slice(0, index);
+	static #resolveValue(value: string, resolved: ReadonlyMap<string, Color>): Color | null {
+		if (PaletteReader.#patternHex.test(value)) return Color.parse(value, { format: ColorFormats.hex, deep: value.length > 7 });
+		const color = resolved.get(value);
+		if (color === undefined) return null;
+		return new Color(color);
 	}
 
-	static #resolveValue(value: string, resolved: ReadonlyMap<string, Color>): Color {
-		if (value.startsWith("#")) {
-			const deep = value.length > 7;
-			return Color.parse(value, { format: ColorFormats.hex, deep });
-		}
-		return new Color(ReferenceError.suppress(resolved.get(value), `Unknown palette reference '${value}'`));
-	}
+	static read(text: string): Map<string, Color> {
+		const pattern = PaletteReader.#patternDeclaration;
+		const content = text.replace(PaletteReader.#patternComment, " ");
+		const rest = content.replace(pattern, String.empty).trim();
+		if (!String.isEmpty(rest)) throw new SyntaxError(`Invalid '${rest.split("\n")[0]}' palette syntax`);
 
-	static read(text: string): Map<string, Color>;
-	static read(text: string, seed: ReadonlyMap<string, Color>): Map<string, Color>;
-	static read(text: string, seed: ReadonlyMap<string, Color> = new Map()): Map<string, Color> {
-		const resolved = new Map<string, Color>(seed);
-		for (const rawLine of text.split(/\r?\n/)) {
-			const line = PaletteReader.#stripComment(rawLine).trim();
-			if (String.isEmpty(line)) continue;
-
-			const match = PaletteReader.#patternDeclaration.exec(line);
-			if (match === null) throw new SyntaxError(`Invalid '${line}' line syntax`);
-			const [, name, rawValue] = match;
-			const alternative = rawValue.split("|")[0].trim();
-			resolved.set(name, PaletteReader.#resolveValue(alternative, resolved));
+		const resolved = new Map<string, Color>();
+		for (const [, name, value] of content.matchAll(pattern)) {
+			const color = PaletteReader.#resolveValue(value, resolved);
+			if (color === null) continue;
+			resolved.set(name, color);
 		}
 		return resolved;
 	}

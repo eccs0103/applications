@@ -3,14 +3,22 @@
 import "adaptive-extender/core";
 import { Color } from "adaptive-extender/core";
 import { Vocabulary } from "../models/vocabulary.js";
+import { type Rule } from "../models/rule.js";
 import { RuleTable } from "../models/rule-table.js";
 import { AndroidTheme } from "../models/android-theme.js";
 import { DesktopTheme } from "../models/desktop-theme.js";
 import { Report, KeyOutcome } from "../models/report.js";
+import { WallpaperPainter } from "./wallpaper-painter.js";
+import { type Codec } from "./codec.js";
 
 //#region Converter
 export interface ConversionResult<T> {
 	theme: T;
+	report: Report;
+}
+
+interface ConversionColors {
+	colors: Map<string, Color>;
 	report: Report;
 }
 
@@ -25,53 +33,42 @@ export class Converter {
 		this.#ruleTable = ruleTable;
 	}
 
-	#resolveOrDefault(colors: ReadonlyMap<string, Color>, key: string, vocabulary: Vocabulary): Color {
-		const color = colors.get(key);
-		if (color !== undefined) return color;
-		return vocabulary.get(key).lightColor();
-	}
-
-	androidToDesktop(source: Readonly<AndroidTheme>): ConversionResult<DesktopTheme> {
+	#convert(source: ReadonlyMap<string, Color>, vocabulary: Vocabulary, rules: readonly Rule[]): ConversionColors {
 		const report = new Report();
 		const colors = new Map<string, Color>();
-		const ruleTable = this.#ruleTable;
+		const read = new Set<string>();
 
-		for (const entry of this.#desktopVocabulary.entries) {
-			const rule = ruleTable.directRuleForDesktopKey(entry.name);
-			colors.set(entry.name, this.#resolveOrDefault(source.colors, rule.source, this.#androidVocabulary));
-			report.record(entry.name, KeyOutcome.direct);
+		for (const { target, source: key } of rules) {
+			let color: Color | null = null;
+			if (key !== null) {
+				color = vocabulary.resolve(source, key);
+				for (const name of [key, ...vocabulary.get(key).fallbacks]) read.add(name);
+			}
+			if (color === null) {
+				report.record(target, KeyOutcome.defaulted);
+				continue;
+			}
+			colors.set(target, new Color(color));
+			report.record(target, KeyOutcome.copied);
 		}
 
-		for (const name of source.names()) {
-			if (ruleTable.directRuleForAndroidSource(name) === null) report.record(name, KeyOutcome.dropped);
+		for (const name of source.keys()) {
+			if (!vocabulary.has(name) || read.has(name)) continue;
+			report.record(name, WallpaperPainter.reads(name) ? KeyOutcome.copied : KeyOutcome.dropped);
 		}
+		return { colors, report };
+	}
 
-		const theme = new DesktopTheme(colors, source.wallpaper, false);
-		return { theme, report };
+	async androidToDesktop(source: Readonly<AndroidTheme>, codec: Codec): Promise<ConversionResult<DesktopTheme>> {
+		const { colors, report } = this.#convert(source.colors, this.#androidVocabulary, this.#ruleTable.desktop);
+		// Android draws the wallpaper color over the wallpaper image when a theme has both.
+		const wallpaper = await WallpaperPainter.paint(source.colors, codec) ?? source.wallpaper;
+		return { theme: new DesktopTheme(colors, wallpaper, false), report };
 	}
 
 	desktopToAndroid(source: Readonly<DesktopTheme>): ConversionResult<AndroidTheme> {
-		const report = new Report();
-		const colors = new Map<string, Color>();
-		const androidVocabulary = this.#androidVocabulary;
-		const ruleTable = this.#ruleTable;
-
-		for (const entry of androidVocabulary.entries) {
-			const rule = ruleTable.directRuleForAndroidSource(entry.name);
-			if (rule === null) continue;
-			colors.set(entry.name, this.#resolveOrDefault(source.colors, rule.target, this.#desktopVocabulary));
-			report.record(entry.name, KeyOutcome.direct);
-		}
-
-		for (const entry of androidVocabulary.entries) {
-			if (colors.has(entry.name)) continue;
-			const rule = ReferenceError.suppress(ruleTable.anchoredRuleForAndroidKey(entry.name), `Android key '${entry.name}' has neither a direct nor an anchored rule`);
-			colors.set(entry.name, rule.resolve(colors));
-			report.record(entry.name, KeyOutcome.anchored);
-		}
-
-		const theme = new AndroidTheme(colors, source.wallpaper);
-		return { theme, report };
+		const { colors, report } = this.#convert(source.colors, this.#desktopVocabulary, this.#ruleTable.android);
+		return { theme: new AndroidTheme(colors, source.wallpaper), report };
 	}
 }
 //#endregion

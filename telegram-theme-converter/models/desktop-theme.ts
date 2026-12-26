@@ -11,7 +11,7 @@ import { type Codec } from "../services/codec.js";
 
 //#region Desktop theme
 export class DesktopTheme extends ThemeDocument {
-	static #namesPalette: string[] = ["colors.tdesktop-palette", "colors.tdesktop-theme"];
+	static #namesPalette: string[] = ["colors.tdesktop-theme", "colors.tdesktop-palette"];
 	static #namesBackground: string[] = ["background.jpg", "background.png"];
 	static #namesTiled: string[] = ["tiled.jpg", "tiled.png"];
 	static #nameCanonicalPalette: string = "colors.tdesktop-theme";
@@ -25,13 +25,12 @@ export class DesktopTheme extends ThemeDocument {
 
 	get tiled(): boolean { return this.#tiled; }
 
-	static async parse(bytes: Readonly<Uint8Array>, codec: Codec): Promise<DesktopTheme>;
-	static async parse(bytes: Readonly<Uint8Array>, codec: Codec, baseColors: ReadonlyMap<string, Color>): Promise<DesktopTheme>;
-	static async parse(bytes: Readonly<Uint8Array>, codec: Codec, baseColors: ReadonlyMap<string, Color> = new Map()): Promise<DesktopTheme> {
+	static async parse(bytes: Readonly<Uint8Array>, codec: Codec): Promise<DesktopTheme> {
+		if (!ArchiveReader.matches(bytes)) return new DesktopTheme(PaletteReader.read(codec.decode(bytes)), null);
 		const entries = await ArchiveReader.read(bytes, codec);
 
 		const [, palette] = ReferenceError.suppress(ArchiveReader.find(entries, DesktopTheme.#namesPalette), "No palette entry found in the desktop theme archive");
-		const colors = PaletteReader.read(codec.decode(palette), baseColors);
+		const colors = PaletteReader.read(codec.decode(palette));
 
 		const tiledEntry = ArchiveReader.find(entries, DesktopTheme.#namesTiled);
 		let wallpaperEntry = ArchiveReader.find(entries, DesktopTheme.#namesBackground);

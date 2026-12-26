@@ -35,6 +35,15 @@ export class Vocabulary extends Model {
 		return ReferenceError.suppress(this.#index().get(name), `Unknown vocabulary key '${name}'`);
 	}
 
+	resolve(colors: ReadonlyMap<string, Color>, name: string): Color | null {
+		const entry = this.get(name);
+		for (const key of [name, ...entry.fallbacks]) {
+			const color = colors.get(key);
+			if (color !== undefined) return color;
+		}
+		return entry.lightColor();
+	}
+
 	names(): Set<string> {
 		return new Set(this.#index().keys());
 	}
@@ -61,7 +70,11 @@ export class Vocabulary extends Model {
 
 	lightColors(): Map<string, Color> {
 		const colors = new Map<string, Color>();
-		for (const entry of this.entries) colors.set(entry.name, entry.lightColor());
+		for (const entry of this.entries) {
+			const color = entry.lightColor();
+			if (color === null) continue;
+			colors.set(entry.name, color);
+		}
 		return colors;
 	}
 }

@@ -15,7 +15,9 @@ export class AtthemeReader {
 	static #markerWallpaperStart: Uint8Array = Uint8Array.from("WPS\n", character => character.charCodeAt(0));
 	static #markerWallpaperEnd: Uint8Array = Uint8Array.from("\nWPE\n", character => character.charCodeAt(0));
 	static #keyWallpaperOffset: string = "wallpaperFileOffset";
-	static #prefixLegacyKey: string = "key_";
+	static #keyWallpaperLink: string = "WLS";
+	static #namesOpaque: ReadonlySet<string> = new Set(["windowBackgroundWhite", "windowBackgroundGray", "actionBarDefault", "actionBarDefaultArchived"]);
+	static #patternHex: RegExp = /^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
 	static get markerWallpaperStart(): Readonly<Uint8Array> { return AtthemeReader.#markerWallpaperStart; }
 	static get markerWallpaperEnd(): Readonly<Uint8Array> { return AtthemeReader.#markerWallpaperEnd; }
@@ -31,27 +33,27 @@ export class AtthemeReader {
 		return -1;
 	}
 
-	static #unprefix(name: string): string {
-		const prefix = AtthemeReader.#prefixLegacyKey;
-		if (name.startsWith(prefix)) return name.slice(prefix.length);
-		return name;
+	static #parseValue(raw: string): number {
+		if (AtthemeReader.#patternHex.test(raw)) return Number.parseInt(raw.slice(1).padStart(8, "f"), 16);
+		const value = Number.parseInt(raw, 10);
+		if (Number.isNaN(value)) return 0;
+		return value;
 	}
 
 	static #parseColors(text: string): Map<string, Color> {
 		const colors = new Map<string, Color>();
 		for (const line of text.split(/\r?\n/)) {
 			const trimmed = line.trim();
-			if (String.isEmpty(trimmed)) continue;
 			if (trimmed.startsWith("//")) continue;
 
 			const index = trimmed.indexOf("=");
-			if (index === -1) throw new SyntaxError(`Invalid '${trimmed}' line syntax`);
-			const name = AtthemeReader.#unprefix(trimmed.slice(0, index).trim());
+			if (index === -1) continue;
+			const name = trimmed.slice(0, index).trim();
+			if (name === AtthemeReader.#keyWallpaperLink) continue;
 			if (name === AtthemeReader.#keyWallpaperOffset) continue;
 
-			const raw = trimmed.slice(index + 1).trim();
-			const value = Number.parseInt(raw, 10);
-			if (!Number.isFinite(value)) throw new SyntaxError(`Invalid '${raw}' color value for key '${name}'`);
+			let value = AtthemeReader.#parseValue(trimmed.slice(index + 1).trim());
+			if (AtthemeReader.#namesOpaque.has(name)) value |= 0xff000000;
 			colors.set(name, Argb.toColor(value));
 		}
 		return colors;

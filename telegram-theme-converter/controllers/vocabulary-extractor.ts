@@ -4,16 +4,11 @@ import "adaptive-extender/node";
 import { Color, ColorFormats, URI } from "adaptive-extender/node";
 import AsyncFileSystem from "node:fs/promises";
 import { AtthemeReader } from "../services/attheme-reader.js";
-import { PaletteReader } from "../services/palette-reader.js";
-import { ArchiveReader } from "../services/archive-reader.js";
+import { DesktopTheme } from "../models/desktop-theme.js";
 import { Argb } from "../services/argb.js";
 import { ServerCodec } from "../services/server-codec.js";
-
-interface VocabularyEntryData {
-	name: string;
-	light: string;
-	dark: string;
-}
+import { Vocabulary } from "../models/vocabulary.js";
+import { PaletteEntry } from "../models/palette-entry.js";
 
 //#region HTTP fetcher
 class HttpFetcher {
@@ -31,10 +26,27 @@ class HttpFetcher {
 }
 //#endregion
 
-//#region Color hex formatter
-class ColorHexFormatter {
-	static format(color: Readonly<Color>): string {
+//#region Vocabulary builder
+class VocabularyBuilder {
+	#vocabulary: Vocabulary = new Vocabulary();
+
+	static #format(color: Readonly<Color> | null): string | null {
+		if (color === null) return null;
 		return color.toString({ format: ColorFormats.hex, deep: true });
+	}
+
+	add(name: string, light: Readonly<Color> | null, fallbacks: string[]): void {
+		const entry = new PaletteEntry();
+		entry.name = name;
+		entry.light = VocabularyBuilder.#format(light);
+		entry.fallbacks = fallbacks;
+		this.#vocabulary.entries.push(entry);
+	}
+
+	build(night: ReadonlyMap<string, Color>): Vocabulary {
+		const vocabulary = this.#vocabulary;
+		for (const entry of vocabulary.entries) entry.dark = VocabularyBuilder.#format(vocabulary.resolve(night, entry.name));
+		return vocabulary;
 	}
 }
 //#endregion
@@ -43,6 +55,7 @@ class ColorHexFormatter {
 class AndroidSource {
 	static #commit: string = "45ab8f4308496e1f01026a97fcdb0d58a5274474";
 	static #urlThemeColors: string = `https://raw.githubusercontent.com/DrKLO/Telegram/${AndroidSource.#commit}/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ThemeColors.java`;
+	static #urlTheme: string = `https://raw.githubusercontent.com/DrKLO/Telegram/${AndroidSource.#commit}/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java`;
 	static #urlNightAttheme: string = `https://raw.githubusercontent.com/DrKLO/Telegram/${AndroidSource.#commit}/TMessagesProj/src/main/assets/night.attheme`;
 	static #nameWallpaperOffset: string = "wallpaperFileOffset";
 	static #platformConstants: ReadonlyMap<string, number> = new Map([
@@ -89,27 +102,26 @@ class AndroidSource {
 		return defaults;
 	}
 
-	static async build(): Promise<VocabularyEntryData[]> {
-		const [javaSource, nightAtthemeText] = await Promise.all([HttpFetcher.text(AndroidSource.#urlThemeColors), HttpFetcher.text(AndroidSource.#urlNightAttheme)]);
-		const light = AndroidSource.#parseLightDefaults(javaSource);
+	static async build(): Promise<Vocabulary> {
+		const [colorsSource, themeSource, nightText] = await Promise.all([HttpFetcher.text(AndroidSource.#urlThemeColors), HttpFetcher.text(AndroidSource.#urlTheme), HttpFetcher.text(AndroidSource.#urlNightAttheme)]);
+		const light = AndroidSource.#parseLightDefaults(colorsSource);
+
+		// Android reads and writes the string of colorKeysMap, which differs from the Java constant for some keys.
+		const names = new Map<string, string>();
+		for (const [, key, name] of colorsSource.matchAll(/colorKeysMap\.put\(key_(\w+), "(\w+)"\)/g)) names.set(key, name);
+		names.delete(AndroidSource.#nameWallpaperOffset);
+
+		const fallbacks = new Map<string, string>();
+		for (const [, key, key2] of themeSource.matchAll(/fallbackKeys\.put\((?:Theme\.)?key_(\w+), (?:Theme\.)?key_(\w+)\)/g)) fallbacks.set(key, key2);
+
+		const builder = new VocabularyBuilder();
+		for (const [key, name] of names) {
+			const fallback = names.get(fallbacks.get(key) ?? String.empty);
+			builder.add(name, light.get(key) ?? null, fallback === undefined ? [] : [fallback]);
+		}
 
 		const codec = new ServerCodec();
-		const nightAtthemeBytes = codec.encode(nightAtthemeText);
-		const { colors: darkOverrides } = AtthemeReader.read(nightAtthemeBytes, codec);
-		let skippedLegacyAliases = 0;
-		for (const name of darkOverrides.keys()) {
-			if (!light.has(name)) skippedLegacyAliases++;
-		}
-		if (skippedLegacyAliases > 0) console.log(`night.attheme: skipped ${skippedLegacyAliases} legacy alias key(s) absent from ThemeColors.java's defaults`);
-
-		const entries: VocabularyEntryData[] = [];
-		for (const [name, lightColor] of light) {
-			let darkColor = lightColor;
-			const override = darkOverrides.get(name);
-			if (override !== undefined) darkColor = override;
-			entries.push({ name, light: ColorHexFormatter.format(lightColor), dark: ColorHexFormatter.format(darkColor) });
-		}
-		return entries;
+		return builder.build(AtthemeReader.read(codec.encode(nightText), codec).colors);
 	}
 }
 //#endregion
@@ -121,30 +133,38 @@ class DesktopSource {
 	static #urlColorsPalette: string = `https://raw.githubusercontent.com/desktop-app/lib_ui/${DesktopSource.#commit2}/ui/colors.palette`;
 	static #urlNightCustomBase: string = `https://raw.githubusercontent.com/telegramdesktop/tdesktop/${DesktopSource.#commit}/Telegram/Resources/night-custom-base.tdesktop-theme`;
 
-	static async build(): Promise<VocabularyEntryData[]> {
-		const [palette, nightCustomBaseZip] = await Promise.all([HttpFetcher.text(DesktopSource.#urlColorsPalette), HttpFetcher.bytes(DesktopSource.#urlNightCustomBase)]);
-		const light = PaletteReader.read(palette);
+	static #parse(value: string, colors: ReadonlyMap<string, Color>): Color {
+		if (value.startsWith("#")) return Color.parse(value, { format: ColorFormats.hex, deep: value.length > 7 });
+		return ReferenceError.suppress(colors.get(value), `Unknown palette reference '${value}'`);
+	}
 
-		const codec = new ServerCodec();
-		const zipEntries = await ArchiveReader.read(nightCustomBaseZip, codec);
-		const [, bytes] = ReferenceError.suppress(ArchiveReader.find(zipEntries, ["colors.tdesktop-theme", "colors.tdesktop-palette"]), "night-custom-base.tdesktop-theme has no palette entry");
-		const dark = PaletteReader.read(codec.decode(bytes), light);
+	static async build(): Promise<Vocabulary> {
+		const [palette, nightZip] = await Promise.all([HttpFetcher.text(DesktopSource.#urlColorsPalette), HttpFetcher.bytes(DesktopSource.#urlNightCustomBase)]);
 
-		const entries: VocabularyEntryData[] = [];
-		for (const [name, lightColor] of light) {
-			const darkColor = ReferenceError.suppress(dark.get(name), `Desktop dark palette unexpectedly missing '${name}'`);
-			entries.push({ name, light: ColorHexFormatter.format(lightColor), dark: ColorHexFormatter.format(darkColor) });
+		const colors = new Map<string, Color>();
+		const chains = new Map<string, string[]>();
+		const builder = new VocabularyBuilder();
+		for (const [, name, value, alternative] of palette.matchAll(/^(\w+): (#?\w+)(?: \| (\w+))?;/gm)) {
+			const parent = alternative ?? value;
+			const chain = chains.get(parent);
+			const fallbacks = chain === undefined ? [] : [parent, ...chain];
+			const color = DesktopSource.#parse(value, colors);
+			chains.set(name, fallbacks);
+			colors.set(name, color);
+			builder.add(name, color, fallbacks);
 		}
-		return entries;
+
+		const { colors: night } = await DesktopTheme.parse(nightZip, new ServerCodec());
+		return builder.build(night);
 	}
 }
 //#endregion
 
 //#region Vocabulary writer
 class VocabularyWriter {
-	static async write(entries: readonly VocabularyEntryData[], relativePath: string): Promise<void> {
+	static async write(vocabulary: Vocabulary, relativePath: string): Promise<void> {
 		const uri = new URI(`../../${relativePath}`, import.meta.url);
-		const json = `${JSON.stringify({ entries }, null, "\t")}\n`;
+		const json = `${JSON.stringify(Vocabulary.export(vocabulary), null, "\t")}\n`;
 		await AsyncFileSystem.writeFile(uri.toPath(), json, "utf-8");
 	}
 }
@@ -158,8 +178,8 @@ class VocabularyExtractor {
 	static async run(): Promise<void> {
 		const [android, desktop] = await Promise.all([AndroidSource.build(), DesktopSource.build()]);
 
-		console.log(`Android vocabulary: ${android.length} keys`);
-		console.log(`Desktop vocabulary: ${desktop.length} keys`);
+		console.log(`Android vocabulary: ${android.size} keys`);
+		console.log(`Desktop vocabulary: ${desktop.size} keys`);
 
 		await VocabularyWriter.write(android, VocabularyExtractor.#pathAndroidVocabulary);
 		await VocabularyWriter.write(desktop, VocabularyExtractor.#pathDesktopVocabulary);

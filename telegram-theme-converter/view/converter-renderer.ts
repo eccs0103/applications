@@ -16,8 +16,8 @@ export class ConverterRenderer extends EventTarget {
 	#spanDirection: HTMLSpanElement | null = null;
 	#buttonConvert: HTMLButtonElement | null = null;
 	#divReport: HTMLDivElement | null = null;
-	#spanReportDirect: HTMLSpanElement | null = null;
-	#spanReportAnchored: HTMLSpanElement | null = null;
+	#spanReportCopied: HTMLSpanElement | null = null;
+	#spanReportDefaulted: HTMLSpanElement | null = null;
 	#spanReportDropped: HTMLSpanElement | null = null;
 	#tableReportKeys: HTMLTableElement | null = null;
 
@@ -41,12 +41,12 @@ export class ConverterRenderer extends EventTarget {
 		return ReferenceError.suppress(this.#divReport, "ConverterRenderer.initialize() must run first");
 	}
 
-	get #elementSpanReportDirect(): HTMLSpanElement {
-		return ReferenceError.suppress(this.#spanReportDirect, "ConverterRenderer.initialize() must run first");
+	get #elementSpanReportCopied(): HTMLSpanElement {
+		return ReferenceError.suppress(this.#spanReportCopied, "ConverterRenderer.initialize() must run first");
 	}
 
-	get #elementSpanReportAnchored(): HTMLSpanElement {
-		return ReferenceError.suppress(this.#spanReportAnchored, "ConverterRenderer.initialize() must run first");
+	get #elementSpanReportDefaulted(): HTMLSpanElement {
+		return ReferenceError.suppress(this.#spanReportDefaulted, "ConverterRenderer.initialize() must run first");
 	}
 
 	get #elementSpanReportDropped(): HTMLSpanElement {
@@ -69,8 +69,8 @@ export class ConverterRenderer extends EventTarget {
 		this.#spanDirection = await container.getElementAsync(HTMLSpanElement, "span#span-direction");
 		this.#buttonConvert = await container.getElementAsync(HTMLButtonElement, "button#button-convert");
 		this.#divReport = await container.getElementAsync(HTMLDivElement, "div#div-report");
-		this.#spanReportDirect = await container.getElementAsync(HTMLSpanElement, "span#span-report-direct");
-		this.#spanReportAnchored = await container.getElementAsync(HTMLSpanElement, "span#span-report-anchored");
+		this.#spanReportCopied = await container.getElementAsync(HTMLSpanElement, "span#span-report-copied");
+		this.#spanReportDefaulted = await container.getElementAsync(HTMLSpanElement, "span#span-report-defaulted");
 		this.#spanReportDropped = await container.getElementAsync(HTMLSpanElement, "span#span-report-dropped");
 		this.#tableReportKeys = await container.getElementAsync(HTMLTableElement, "table#table-report-keys");
 
@@ -123,12 +123,12 @@ export class ConverterRenderer extends EventTarget {
 	}
 
 	showReport(report: Readonly<Report>): void {
-		this.#elementSpanReportDirect.textContent = `${report.countBy(KeyOutcome.direct)}`;
-		this.#elementSpanReportAnchored.textContent = `${report.countBy(KeyOutcome.anchored)}`;
+		this.#elementSpanReportCopied.textContent = `${report.countBy(KeyOutcome.copied)}`;
+		this.#elementSpanReportDefaulted.textContent = `${report.countBy(KeyOutcome.defaulted)}`;
 		this.#elementSpanReportDropped.textContent = `${report.countBy(KeyOutcome.dropped)}`;
 
 		this.#elementTableReportKeys.replaceChildren();
-		for (const outcome of [KeyOutcome.direct, KeyOutcome.anchored, KeyOutcome.dropped]) {
+		for (const outcome of [KeyOutcome.copied, KeyOutcome.defaulted, KeyOutcome.dropped]) {
 			for (const key of report.keysBy(outcome)) this.#renderReportRow(key, outcome);
 		}
 

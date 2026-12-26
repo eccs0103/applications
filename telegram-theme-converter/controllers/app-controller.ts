@@ -76,7 +76,7 @@ class AppController extends Controller {
 			type: "Application",
 			name: "Telegram theme converter",
 			webpage: new URI(baseURI),
-			description: "Perfect two-way conversion between Telegram Android and Telegram Desktop themes.",
+			description: "Two-way conversion between Telegram Android and Telegram Desktop themes.",
 			category: "Utility",
 			os: "Any",
 		});
@@ -149,7 +149,7 @@ class AppController extends Controller {
 
 		if (platform === SourcePlatform.android) {
 			const source = AndroidTheme.parse(bytes, codec);
-			const { theme, report } = converter.androidToDesktop(source);
+			const { theme, report } = await converter.androidToDesktop(source, codec);
 			const order = desktopVocabulary.entries.map(entry => entry.name);
 			const output = await theme.serialize(order, codec);
 			this.#download(output, this.#swapExtension(file.name, attheme, tdesktop), "application/zip");
@@ -158,7 +158,7 @@ class AppController extends Controller {
 			return;
 		}
 
-		const source = await DesktopTheme.parse(bytes, codec, desktopVocabulary.lightColors());
+		const source = await DesktopTheme.parse(bytes, codec);
 		const { theme, report } = converter.desktopToAndroid(source);
 		const order = this.#requiredAndroidVocabulary.entries.map(entry => entry.name);
 		const output = await theme.serialize(order, codec);

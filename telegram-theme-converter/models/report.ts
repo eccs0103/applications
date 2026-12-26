@@ -4,8 +4,8 @@ import "adaptive-extender/core";
 
 //#region Report
 export enum KeyOutcome {
-	direct = "direct",
-	anchored = "anchored",
+	copied = "copied",
+	defaulted = "defaulted",
 	dropped = "dropped",
 }
 
