@@ -15,7 +15,7 @@ import { DesktopTheme } from "../../telegram-theme-converter/models/desktop-them
 import { KeyOutcome } from "../../telegram-theme-converter/models/report.js";
 import { TestData } from "./test-data.js";
 
-const { max, min } = Math;
+const { max } = Math;
 
 //#region Fixture
 class Fixture {
@@ -76,42 +76,28 @@ class Screen {
 		this.#colors = colors;
 	}
 
-	#channels(name: string, below: readonly number[]): number[] {
-		const { red, green, blue, alpha } = ReferenceError.suppress(this.#vocabulary.resolve(this.#colors, name), `No color for '${name}'`);
-		return [red, green, blue].map((channel, index) => channel * alpha + below[index] * (1 - alpha));
+	#layer(name: string, below: Readonly<Color>): Color {
+		const color = ReferenceError.suppress(this.#vocabulary.resolve(this.#colors, name), `No color for '${name}'`);
+		return Color.mix(below, new Color(color).pass(1), color.alpha);
 	}
 
-	static #luminance(channels: readonly number[]): number {
-		const [red, green, blue] = channels.map((channel) => {
-			const value = channel / 255;
-			return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-		});
-		return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-	}
-
-	static #ratio(channels: readonly number[], channels2: readonly number[]): number {
-		const luminance = Screen.#luminance(channels);
-		const luminance2 = Screen.#luminance(channels2);
-		return (max(luminance, luminance2) + 0.05) / (min(luminance, luminance2) + 0.05);
-	}
-
-	#stack(layers: readonly string[]): number[] {
-		return layers.reduce<number[]>((below, name) => this.#channels(name, below), [0, 0, 0]);
+	#stack(layers: readonly string[]): Color {
+		return layers.reduce((below, name) => this.#layer(name, below), Color.newBlack);
 	}
 
 	contrast(front: string, layers: readonly string[]): number {
 		const below = this.#stack(layers);
-		return Screen.#ratio(this.#channels(front, below), below);
+		return Color.contrast(this.#layer(front, below), below);
 	}
 
 	// Desktop's ChatStyle::messageStyle shades a code block itself: 75% black on a dark theme, 12% of the text color on a light one.
 	contrastInCode(front: string, layers: readonly string[]): number {
 		const below = this.#stack(layers);
 		const window = this.#stack(["windowBg"]);
-		const dark = Screen.#ratio(window, [0, 0, 0]) < Screen.#ratio(window, [255, 255, 255]);
-		const text = this.#channels(front, below);
-		const shaded = below.map((channel, index) => dark ? channel * 63 / 255 : text[index] * 0.12 + channel * 0.88);
-		return Screen.#ratio(this.#channels(front, shaded), shaded);
+		const dark = Color.contrast(window, Color.newBlack) < Color.contrast(window, Color.newWhite);
+		const text = this.#layer(front, below);
+		const shaded = dark ? Color.mix(Color.newBlack, below, 63 / 255) : Color.mix(below, text, 0.12);
+		return Color.contrast(this.#layer(front, shaded), shaded);
 	}
 
 	opaque(name: string): boolean {

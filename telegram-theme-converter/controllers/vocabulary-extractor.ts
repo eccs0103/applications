@@ -14,14 +14,12 @@ import { PaletteEntry } from "../models/palette-entry.js";
 class HttpFetcher {
 	static async text(url: string): Promise<string> {
 		const response = await fetch(url);
-		if (!response.ok) throw new Error(`${response.status}: ${response.statusText} for ${url}`);
-		return response.text();
+		return response.ensure().text();
 	}
 
 	static async bytes(url: string): Promise<Uint8Array> {
 		const response = await fetch(url);
-		if (!response.ok) throw new Error(`${response.status}: ${response.statusText} for ${url}`);
-		return new Uint8Array(await response.arrayBuffer());
+		return new Uint8Array(await response.ensure().arrayBuffer());
 	}
 }
 //#endregion

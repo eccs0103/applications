@@ -245,8 +245,7 @@ class Track {
 		const gain = this.#gain;
 		try {
 			const response = await fetch(Track.#path);
-			if (!response.ok) throw new Error(`Music request failed with status ${response.status}`);
-			const buffer = await context.decodeAudioData(await response.arrayBuffer());
+			const buffer = await context.decodeAudioData(await response.ensure().arrayBuffer());
 			// The file repeats its first second at the end: the encoder pads both edges with silence, so the loop must stay inside them.
 			const source = new AudioBufferSourceNode(context, { buffer, loop: true, loopStart: 0.5, loopEnd: 0.5 + Track.#length });
 			source.connect(gain);

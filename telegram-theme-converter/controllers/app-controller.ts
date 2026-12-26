@@ -114,19 +114,6 @@ class AppController extends Controller {
 		renderer.setStatus(`Unrecognized file '${file.name}' - expected ${AppController.#attheme} or ${AppController.#tdesktop}.`);
 	}
 
-	#download(bytes: Readonly<Uint8Array>, fileName: string, mimeType: string): void {
-		const blob = new Blob([new Uint8Array(bytes)], { type: mimeType });
-		const url = URL.createObjectURL(blob);
-		try {
-			const anchorDownload = document.createElement("a");
-			anchorDownload.href = url;
-			anchorDownload.download = fileName;
-			anchorDownload.click();
-		} finally {
-			URL.revokeObjectURL(url);
-		}
-	}
-
 	#swapExtension(fileName: string, fromExtension: string, toExtension: string): string {
 		if (fileName.toLowerCase().endsWith(fromExtension)) return `${fileName.slice(0, -fromExtension.length)}${toExtension}`;
 		return `${fileName}${toExtension}`;
@@ -152,7 +139,7 @@ class AppController extends Controller {
 			const { theme, report } = await converter.androidToDesktop(source, codec);
 			const order = desktopVocabulary.entries.map(entry => entry.name);
 			const output = await theme.serialize(order, codec);
-			this.#download(output, this.#swapExtension(file.name, attheme, tdesktop), "application/zip");
+			new File([new Uint8Array(output)], this.#swapExtension(file.name, attheme, tdesktop), { type: "application/zip" }).download();
 			renderer.showReport(report);
 			renderer.setStatus(`Converted '${file.name}'.`);
 			return;
@@ -162,7 +149,7 @@ class AppController extends Controller {
 		const { theme, report } = converter.desktopToAndroid(source);
 		const order = this.#requiredAndroidVocabulary.entries.map(entry => entry.name);
 		const output = await theme.serialize(order, codec);
-		this.#download(output, this.#swapExtension(file.name, tdesktop, attheme), "text/plain");
+		new File([new Uint8Array(output)], this.#swapExtension(file.name, tdesktop, attheme), { type: "text/plain" }).download();
 		renderer.showReport(report);
 		renderer.setStatus(`Converted '${file.name}'.`);
 	}

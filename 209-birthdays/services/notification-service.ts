@@ -31,14 +31,13 @@ export class NotificationService {
 		const headers: HeadersInit = { ["Content-Type"]: "application/json" };
 		const body: BodyInit = JSON.stringify(subscription);
 		const response = await fetch(`${NotificationService.#pushWorkerOrigin}/api/subscribe`, { method, headers, body });
-		if (!response.ok) throw new Error(`${response.status}: ${response.statusText}`);
+		response.ensure();
 		this.#synchronized = true;
 	}
 
 	async #fetchServerKey(): Promise<Uint8Array<ArrayBuffer>> {
 		const response = await fetch(`${NotificationService.#pushWorkerOrigin}/api/vapid`);
-		if (!response.ok) throw new Error(`${response.status}: ${response.statusText}`);
-		const content = await response.text();
+		const content = await response.ensure().text();
 		const object = JSON.parse(content);
 		const { key } = VapidKey.import(object, "vapid-key");
 		return NotificationService.#urlBase64ToUint8Array(key);
