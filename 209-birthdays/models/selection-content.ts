@@ -31,9 +31,11 @@ export class SelectionContent {
 		date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
 		const now = Number(date);
 		const birthday = new Date(member.birthday);
-		const begin = birthday.setFullYear(date.getFullYear());
+		const month = birthday.getUTCMonth();
+		birthday.setUTCFullYear(date.getUTCFullYear());
+		if (birthday.getUTCMonth() !== month) birthday.setUTCDate(0);
 
-		const timespan = Timespan.fromValue(begin - now);
+		const timespan = Timespan.fromValue(Number(birthday) - now);
 		const { days, hours, minutes, seconds } = timespan.duration();
 		const negativity = timespan.valueOf() < 0;
 		const title = `${negativity ? "Անցավ" : "Մնաց"} ${days}օր ${hours}ժ․ ${minutes}ր․ ${seconds}վ․`;

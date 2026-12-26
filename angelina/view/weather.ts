@@ -37,29 +37,28 @@ export class Weather {
 	#flakes: Flake[] = Array.from({ length: 90 }, () => new Flake());
 	#wind: Spring = new Spring(1.2, 1.6);
 	#pace: Spring = new Spring(2, 3);
+	#still: number = 0;
 
 	constructor(canvasSnow: HTMLCanvasElement) {
 		this.#context = ReferenceError.suppress(canvasSnow.getContext("2d"), "Canvas context is not available");
 		this.#wind.target = 8;
-		const pace = this.#pace;
-		pace.value = 1;
-		pace.target = 1;
+		this.#pace.value = 1;
 	}
 
 	gust(speed: number): void {
 		this.#wind.push(speed);
 	}
 
-	async calm(duration: number): Promise<void> {
-		const pace = this.#pace;
-		pace.target = 0.12;
-		await Promise.asTimeout(duration);
-		pace.target = 1;
+	calm(seconds: number): void {
+		this.#still = seconds;
 	}
 
 	update(seconds: number): void {
 		const wind = this.#wind;
 		const pace = this.#pace;
+		const still = max(0, this.#still - seconds);
+		this.#still = still;
+		pace.target = still > 0 ? 0.12 : 1;
 		wind.update(seconds);
 		pace.update(seconds);
 		const context = this.#context;

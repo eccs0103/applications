@@ -1,6 +1,6 @@
 "use strict";
 
-import "adaptive-extender/web";
+import "adaptive-extender/worker";
 import { type Preview } from "./preview.js";
 import { KeyOutcome, type Report } from "./report.js";
 

@@ -20,7 +20,7 @@ class AppController extends Controller {
 	#bridge: Bridge = new ClientBridge();
 	#settings: SettingsService = new SettingsService();
 	#notifications: NotificationService = new NotificationService();
-	#timer: Timer = new Timer({ multiple: false });
+	#timer: Timer = new Timer();
 
 	async #readGroup(uri: Readonly<URI>): Promise<Group> {
 		const content = ReferenceError.suppress(await this.#bridge.read(uri));

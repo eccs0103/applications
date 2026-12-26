@@ -286,7 +286,7 @@ export class Scene extends EventTarget {
 			void girl.feel(Mood.wow, 1400);
 			return;
 		case Deed.toll:
-			void weather.calm(8000);
+			weather.calm(8);
 			this.#stage.sound.ambience.calm(8);
 			return;
 		case Deed.surge: return girl.cheer();

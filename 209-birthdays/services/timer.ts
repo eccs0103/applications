@@ -7,24 +7,8 @@ interface TimerEventMap {
 	"trigger": Event;
 }
 
-export interface TimerOptions {
-	multiple: boolean;
-}
-
 export class Timer extends EventTarget {
-	#multiple: boolean;
-	#remaining: number = 0;
-	#previous: number = performance.now();
-
-	constructor();
-	constructor(options: Partial<TimerOptions>);
-	constructor(options: Partial<TimerOptions> = {}) {
-		super();
-
-		this.#multiple = options.multiple ?? false;
-
-		setInterval(this.#callback.bind(this));
-	}
+	#timeout: number | null = null;
 
 	addEventListener<K extends keyof TimerEventMap>(type: K, listener: (this: Timer, event: TimerEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
 	addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
@@ -39,19 +23,11 @@ export class Timer extends EventTarget {
 	}
 
 	setTimeout(milliseconds: number): void {
-		this.#remaining = milliseconds.clamp(0, Infinity);
-	}
-
-	#callback(): void {
-		const current = performance.now();
-		const difference = current - this.#previous;
-		this.#previous = current;
-		if (!this.#multiple && this.#remaining === 0) return;
-		this.#remaining -= difference;
-		if (this.#remaining <= 0) {
-			this.#remaining = 0;
-			this.dispatchEvent(new Event("trigger"));
-		}
+		const timeout = this.#timeout;
+		if (timeout !== null) clearTimeout(timeout);
+		this.#timeout = null;
+		if (milliseconds <= 0) return;
+		this.#timeout = setTimeout(() => this.dispatchEvent(new Event("trigger")), milliseconds);
 	}
 }
 //#endregion

@@ -12,16 +12,19 @@ export class SubscriptionStore {
 		this.#namespace = namespace;
 	}
 
-	async save(text: string): Promise<URI | null> {
-		const object = JSON.parse(text);
+	#parse(text: string): URI | null {
 		try {
-			const subscription = SubscriptionRecord.import(object, "subscription");
-			const { endpoint } = subscription;
-			await this.#namespace.put(endpoint.href, text);
-			return endpoint;
+			return SubscriptionRecord.import(JSON.parse(text), "subscription").endpoint;
 		} catch {
 			return null;
 		}
+	}
+
+	async save(text: string): Promise<URI | null> {
+		const endpoint = this.#parse(text);
+		if (endpoint === null) return null;
+		await this.#namespace.put(endpoint.href, text);
+		return endpoint;
 	}
 
 	async remove(endpoint: Readonly<URI>): Promise<void> {
@@ -29,8 +32,15 @@ export class SubscriptionStore {
 	}
 
 	async listEndpoints(): Promise<string[]> {
-		const { keys } = await this.#namespace.list();
-		return keys.map(key => key.name);
+		const namespace = this.#namespace;
+		const endpoints: string[] = [];
+		let cursor: string | null = null;
+		do {
+			const page: KVNamespaceListResult<unknown> = await namespace.list({ cursor });
+			for (const { name } of page.keys) endpoints.push(name);
+			cursor = page.list_complete ? null : page.cursor;
+		} while (cursor !== null);
+		return endpoints;
 	}
 }
 //#endregion

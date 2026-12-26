@@ -1,6 +1,6 @@
 "use strict";
 
-import "adaptive-extender/web";
+import "adaptive-extender/worker";
 import { AndroidTheme } from "../models/android-theme.js";
 import { Conversion } from "../models/conversion.js";
 import { DesktopTheme } from "../models/desktop-theme.js";
