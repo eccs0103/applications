@@ -269,7 +269,7 @@ export class Autoplay extends EventTarget {
 		const progress = this.#progress;
 		const dialogMerge = document.body.getElement(HTMLDialogElement, "dialog#merge");
 		for (let count = 1; count <= 1500 && dialogMerge.open && !progress.finds.has(Find.giant); count++) {
-			await this.#until(() => merge.advice !== null, 20000);
+			await this.#until(() => merge.advice !== null, 300000);
 			const { advice } = merge;
 			if (advice === null) break;
 			strongCount.textContent = `Toy box: ${count} toys dropped, the biggest is ${progress.toys} of 11`;
@@ -277,6 +277,7 @@ export class Autoplay extends EventTarget {
 			dialogMerge.dispatchEvent(new PointerEvent("pointermove", { clientX: advice.x, clientY: advice.y, pointerType: "mouse" }));
 			dialogMerge.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
 		}
+		if (!progress.finds.has(Find.giant)) this.#write("The toy box stopped before the biggest star").classList.add("alert");
 		await this.#wait(5000);
 		await this.#read();
 		await this.#tap("dialog#merge button.close");

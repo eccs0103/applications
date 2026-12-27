@@ -56,7 +56,7 @@ export enum Lips {
 	tongue = "tongue",
 }
 
-export interface Stance extends Partial<Record<Joint, number>> {
+interface Stance extends Partial<Record<Joint, number>> {
 	eyes?: Eyes;
 	lips?: Lips;
 	shake?: number;
@@ -65,104 +65,23 @@ export interface Stance extends Partial<Record<Joint, number>> {
 	planted?: boolean;
 }
 
-interface Tension {
-	stiffness: number;
-	damping: number;
-}
-
-export interface Build {
+interface Build {
+	figure: CatFigure;
 	shoulder: number;
 	hip: number;
 	tail: number;
 	thickness: number;
-	ball: number;
 }
 //#endregion
 
 //#region Cat figure
-export abstract class CatFigure {
-	static #soft: Tension = { stiffness: 170, damping: 15 };
-	static #tensions: ReadonlyMap<Joint, Tension> = new Map([
-		[Joint.neck, { stiffness: 320, damping: 17 }],
-		[Joint.lean, { stiffness: 190, damping: 11 }],
-		[Joint.tilt, { stiffness: 210, damping: 13 }],
-		[Joint.earLeft, { stiffness: 380, damping: 10 }],
-		[Joint.earRight, { stiffness: 380, damping: 10 }],
-		[Joint.leftX, { stiffness: 340, damping: 21 }],
-		[Joint.leftY, { stiffness: 340, damping: 21 }],
-		[Joint.rightX, { stiffness: 420, damping: 23 }],
-		[Joint.rightY, { stiffness: 420, damping: 23 }],
-		[Joint.squash, { stiffness: 420, damping: 11 }],
-		[Joint.hat, { stiffness: 300, damping: 13 }],
-		[Joint.lump, { stiffness: 260, damping: 13 }],
-		[Joint.puff, { stiffness: 240, damping: 12 }],
-		[Joint.ball, { stiffness: 220, damping: 15 }],
-	]);
-	#gCat: SVGGElement;
-	#build: Build;
-	#springs: ReadonlyMap<Joint, Spring>;
-	#bones: ReadonlyMap<string, SVGElement>;
-	#torso: Warp;
-	#cloth: Warp;
-	#stars: readonly SVGPathElement[];
-	#naps: readonly SVGPathElement[];
-	#act: Act = Act.hidden;
-	#blink: number = random.number(1, 4);
-	#clock: number = random.number(0, 10);
-
-	constructor(gCat: SVGGElement, build: Build) {
+abstract class CatFigure {
+	constructor() {
 		if (new.target === CatFigure) throw new TypeError("Unable to create an instance of an abstract class");
-		this.#gCat = gCat;
-		this.#build = build;
-		this.#springs = new Map(Object.values(Joint).map((joint) => {
-			const { stiffness, damping } = CatFigure.#tensions.get(joint) ?? CatFigure.#soft;
-			return [joint, new Spring(stiffness, damping)];
-		}));
-		this.#bones = new Map(Array.from(gCat.getElements(SVGElement, "[data-bone]"), element => [element.dataset.bone ?? String.empty, element]));
-		this.#torso = new Warp(gCat.getElements(SVGPathElement, "path[data-warp]"));
-		this.#cloth = new Warp(gCat.getElements(SVGPathElement, "path[data-bone=\"cloth\"]"));
-		this.#stars = Array.from(gCat.getElements(SVGPathElement, "g[data-bone=\"stars\"] path"));
-		this.#naps = Array.from(gCat.getElements(SVGPathElement, "g[data-bone=\"doze\"] path"));
-	}
-
-	get element(): SVGGElement {
-		return this.#gCat;
-	}
-
-	get paw(): Point {
-		const lean = this.#at(Joint.lean);
-		return { x: this.#at(Joint.leftX) + lean, y: this.#at(Joint.leftY) - this.#at(Joint.neck) };
-	}
-
-	#bone(name: string): SVGElement {
-		const bone = this.#bones.get(name);
-		if (bone === undefined) throw new ReferenceError(`The cat has no bone '${name}'`);
-		return bone;
-	}
-
-	#spring(joint: Joint): Spring {
-		const spring = this.#springs.get(joint);
-		if (spring === undefined) throw new ReferenceError(`The cat has no joint '${joint}'`);
-		return spring;
-	}
-
-	#at(joint: Joint): number {
-		return this.#spring(joint).value;
-	}
-
-	push(joint: Joint, speed: number): void {
-		this.#spring(joint).push(speed);
-	}
-
-	poke(): void {
-		this.push(Joint.squash, 4);
-		this.push(Joint.earLeft, -300);
-		this.push(Joint.earRight, 300);
 	}
 
 	//#region Acts
-	hidden(rival: Rival): Stance {
-		void rival;
+	hidden(): Stance {
 		return {};
 	}
 
@@ -230,8 +149,7 @@ export abstract class CatFigure {
 		return { neck: 34 - nose * 3, lean: -20 - nose * 4, tilt: -14, gazeX: -6, gazeY: 3 - nose * 2, earLeft: 16, earRight: -16, curl: 1.4, eyes: Eyes.open, lips: Lips.flat };
 	}
 
-	sit(rival: Rival): Stance {
-		void rival;
+	sit(): Stance {
 		return { gazeX: 5, gazeY: 1, earLeft: -14, earRight: 14, eyes: Eyes.half, lips: Lips.flat };
 	}
 
@@ -241,41 +159,21 @@ export abstract class CatFigure {
 	}
 
 	gift(rival: Rival): Stance {
-		return this.sit(rival);
+		void rival;
+		return this.sit();
 	}
 
 	abstract purr(rival: Rival): Stance;
 	//#endregion
 
 	#pose(rival: Rival): Stance {
-		switch (rival.act) {
-		case Act.hidden: return this.hidden(rival);
-		case Act.reveal: return this.reveal(rival);
-		case Act.peek: return this.peek(rival);
-		case Act.wind: return this.wind(rival);
-		case Act.throw: return this.throw(rival);
-		case Act.capped: return this.capped(rival);
-		case Act.knocked: return this.knocked(rival);
-		case Act.dizzy: return this.dizzy(rival);
-		case Act.buried: return this.buried(rival);
-		case Act.laugh: return this.laugh(rival);
-		case Act.flinch: return this.flinch(rival);
-		case Act.hope: return this.hope(rival);
-		case Act.flat: return this.flat(rival);
-		case Act.cheer: return this.cheer(rival);
-		case Act.surrender: return this.surrender(rival);
-		case Act.asleep: return rival.moving ? { ...this.walk(rival), flag: 1 } : this.asleep(rival);
-		case Act.mercy: return this.mercy(rival);
-		case Act.puzzled: return this.puzzled(rival);
-		case Act.peer: return this.peer(rival);
-		case Act.walk: return this.walk(rival);
-		case Act.sniff: return this.sniff(rival);
-		case Act.sit: return this.sit(rival);
-		case Act.bow: return this.bow(rival);
-		case Act.gift: return this.gift(rival);
-		case Act.purr: return this.purr(rival);
-		default: throw new TypeError(`Invalid '${rival.act}' act`);
-		}
+		const { act, moving } = rival;
+		if (act === Act.asleep && moving) return { ...this.walk(rival), flag: 1 };
+		return this[act](rival);
+	}
+
+	stance(rival: Rival): Stance {
+		return { ...this.#rest(rival), ...this.#pose(rival) };
 	}
 
 	#rest({ home, rise }: Rival): Stance {
@@ -284,162 +182,11 @@ export abstract class CatFigure {
 		if (rise > 0.6) return { neck, leftX: -16, leftY: 14, rightX: 16, rightY: 14, curl: 0.6 };
 		return { neck, leftX: -13, leftY: 8, rightX: 13, rightY: 8, curl: 0.8 };
 	}
-
-	#startle(act: Act): void {
-		switch (act) {
-		case Act.capped:
-			this.push(Joint.neck, -520);
-			this.push(Joint.squash, 4.5);
-			this.push(Joint.hat, 9);
-			return this.push(Joint.tilt, random.boolean() ? 260 : -260);
-		case Act.knocked:
-			this.push(Joint.lean, 260);
-			this.push(Joint.squash, 5);
-			return this.push(Joint.puff, 12);
-		case Act.flat: return this.push(Joint.squash, 9);
-		case Act.flinch: return this.push(Joint.neck, -200);
-		case Act.reveal:
-		case Act.peek: return this.push(Joint.squash, -2.4);
-		case Act.throw: return this.push(Joint.squash, -4);
-		}
-	}
-
-	update(rival: Rival, seconds: number): void {
-		const { act, spot } = rival;
-		if (act !== this.#act) {
-			this.#act = act;
-			this.#startle(act);
-		}
-		this.#clock += seconds;
-		const stance: Stance = { ...this.#rest(rival), ...this.#pose(rival) };
-		for (const [joint, spring] of this.#springs) {
-			spring.target = stance[joint] ?? 0;
-			spring.update(seconds);
-		}
-		this.#gCat.setAttribute("transform", `translate(${spot.x} ${spot.y}) scale(${spot.scale})`);
-		this.#look(stance, seconds);
-		this.#draw(rival, stance);
-	}
-
-	#look(stance: Stance, seconds: number): void {
-		const { eyes = Eyes.open, lips = Lips.calm } = stance;
-		let blink = this.#blink - seconds;
-		if (blink < -0.12) blink = random.number(1.6, 4.5);
-		this.#blink = blink;
-		const { dataset } = this.#bone("face");
-		dataset.eyes = eyes === Eyes.open && blink < 0 ? Eyes.shut : eyes;
-		dataset.lips = lips;
-	}
-
-	#draw(rival: Rival, stance: Stance): void {
-		const { shake = 0, hop = 0, ripple = 0, planted = false } = stance;
-		const clock = this.#clock;
-		const { leap, leaving, arriving, bound, camp } = rival;
-		const high = leaving || (arriving && bound === camp.post);
-		const air = 4 * leap * (1 - leap) * (high ? 70 : 30) + hop;
-		const squash = min(0.88, this.#at(Joint.squash) + sin(clock * 2.6) * 0.012);
-		this.#bone("rig").setAttribute("transform", `translate(${this.#at(Joint.slide)} ${-air}) rotate(${this.#at(Joint.roll)}) scale(${1 + squash * 0.55} ${1 - squash})`);
-		const neck = max(6, this.#at(Joint.neck));
-		const lean = this.#at(Joint.lean);
-		const thin = max(0.8, min(1.12, 1.25 - neck * 0.0066));
-		this.#torso.bend((x, y) => {
-			const height = -y / 38;
-			return [x * thin + lean * height * height + sin(height * 5 - clock * 24) * ripple * min(1, height), y * neck / 38];
-		});
-		this.#bone("feet").setAttribute("transform", `scale(${thin} 1)`);
-		const tilt = this.#at(Joint.tilt) + lean * 0.35 + shake;
-		this.#bone("head").setAttribute("transform", `translate(${lean} ${-neck}) rotate(${tilt}) translate(0 -16)`);
-		this.#bone("face").setAttribute("transform", `translate(${this.#at(Joint.gazeX)} ${this.#at(Joint.gazeY)})`);
-		this.#ear("left", this.#at(Joint.earLeft) - shake * 0.8 + sin(clock * 1.3) * 2);
-		this.#ear("right", this.#at(Joint.earRight) - shake * 0.8 + sin(clock * 1.7) * 2);
-		const hat = max(0, this.#at(Joint.hat));
-		this.#bone("hat").setAttribute("transform", `translate(0 ${-6 * (1 - hat)}) scale(${min(1.25, hat * 1.05)} ${hat})`);
-		this.#limb("left", { x: this.#at(Joint.leftX), y: this.#at(Joint.leftY) });
-		this.#limb("right", { x: this.#at(Joint.rightX), y: this.#at(Joint.rightY) });
-		this.#tail(rival, neck);
-		this.#props(planted, neck);
-		const bell = this.#bones.get("bell");
-		if (bell !== undefined) bell.setAttribute("transform", `translate(${lean * 0.95} ${-neck * 0.93})`);
-	}
-
-	#ear(name: string, angle: number): void {
-		const gEar = this.#bone(name);
-		const { x = "0", y = "0" } = gEar.dataset;
-		gEar.setAttribute("transform", `translate(${x} ${y}) rotate(${angle})`);
-	}
-
-	#limb(name: string, { x, y }: Point): void {
-		const lean = this.#at(Joint.lean);
-		const neck = max(6, this.#at(Joint.neck));
-		const { shoulder } = this.#build;
-		const side = name === "left" ? -1 : 1;
-		const startX = side * shoulder + lean * 0.8;
-		const startY = 6 - neck;
-		const endX = x + lean;
-		const endY = y - neck;
-		const bend = side * max(0, 26 - abs(endX - startX) - abs(endY - startY) * 0.4) * 0.6;
-		this.#bone(`arm-${name}`).setAttribute("d", `M${startX} ${startY}Q${(startX + endX) / 2 + bend} ${(startY + endY) / 2 + 4} ${endX} ${endY}`);
-		this.#bone(`paw-${name}`).setAttribute("transform", `translate(${endX} ${endY})`);
-	}
-
-	#tail(rival: Rival, neck: number): void {
-		const clock = this.#clock;
-		const { hip, tail, thickness } = this.#build;
-		const curl = this.#at(Joint.curl);
-		const width = thickness * max(0.6, 1 + this.#at(Joint.puff));
-		const left: string[] = [];
-		const right: string[] = [];
-		let x = hip * 0.7;
-		let y = -8;
-		let angle = 0.35 - (rival.home ? neck * 0.008 : 0);
-		for (let index = 0; index <= 8; index++) {
-			const part = index / 8;
-			const half = width * (index === 0 ? 0.8 : 1) * (part > 0.85 ? 0.72 : 1);
-			left.push(`${x + sin(angle) * half} ${y - cos(angle) * half}`);
-			right.push(`${x - sin(angle) * half} ${y + cos(angle) * half}`);
-			angle -= (0.16 + curl * 0.16) + sin(clock * 3.1 - index * 0.55) * 0.11 * part;
-			x += cos(angle) * tail / 8;
-			y += sin(angle) * tail / 8;
-		}
-		this.#bone("tail").setAttribute("d", `M${left.join("L")}Q${x + cos(angle) * width} ${y + sin(angle) * width} ${right.reverse().join("L")}Z`);
-	}
-
-	#props(planted: boolean, neck: number): void {
-		const clock = this.#clock;
-		const { ball } = this.#build;
-		const lean = this.#at(Joint.lean);
-		const left = this.#at(Joint.leftY);
-		const rightX = this.#at(Joint.rightX);
-		const rightY = this.#at(Joint.rightY);
-		const size = max(0, this.#at(Joint.ball)) * ball / 10;
-		const both = ball > 12;
-		this.#bone("held").setAttribute("transform", `translate(${(both ? 0 : rightX) + lean} ${(both ? min(left, rightY) - ball * 0.8 : rightY - 8) - neck}) rotate(${clock * 80}) scale(${size})`);
-		this.#bone("lump").setAttribute("transform", `translate(${lean} ${32 - neck}) scale(${max(0, this.#at(Joint.lump))})`);
-		const stars = max(0, this.#at(Joint.stars));
-		for (const [index, star] of this.#stars.entries()) {
-			const angle = clock * 5 + index * 2 * PI / 3;
-			star.setAttribute("transform", `translate(${lean + cos(angle) * 32 * stars} ${-neck - 48 + sin(angle) * 9}) scale(${stars * (0.75 + sin(angle) * 0.25)})`);
-		}
-		const doze = max(0, this.#at(Joint.doze));
-		for (const [index, nap] of this.#naps.entries()) {
-			const part = (clock * 0.32 + index / 3) % 1;
-			nap.setAttribute("transform", `translate(${-18 - part * 24 + sin(part * 9) * 4} ${-62 - part * 46}) scale(${doze * (0.4 + part * 0.8)})`);
-			nap.setAttribute("opacity", String(min(1, (1 - part) * 2)));
-		}
-		const flag = max(0, this.#at(Joint.flag));
-		const place = planted ? "translate(40 -4)" : `translate(${rightX + lean} ${rightY - neck}) rotate(${sin(clock * 7) * 14})`;
-		this.#bone("flag").setAttribute("transform", `${place} scale(${flag})`);
-		if (flag > 0.01) this.#cloth.bend((x, y) => [x, y + sin(x * 0.2 - clock * 8) * x * 0.12]);
-	}
 }
 //#endregion
 
 //#region Ginger figure
 class GingerFigure extends CatFigure {
-	constructor(gCat: SVGGElement) {
-		super(gCat, { shoulder: 14, hip: 30, tail: 62, thickness: 5, ball: 8.5 });
-	}
-
 	reveal({ time }: Rival): Stance {
 		if (time < 0.35) return { squash: 0.12, eyes: Eyes.shut };
 		return { lean: -4, tilt: 9, gazeY: -4, leftX: -36, leftY: -12, rightX: 36, rightY: -12, earLeft: -8, earRight: 8, eyes: Eyes.shut, lips: Lips.grin, curl: 1.4 };
@@ -517,8 +264,7 @@ class GingerFigure extends CatFigure {
 		return { neck: 38 - 18 * depth, lean: -8 * depth, tilt: -18 * depth, gazeY: 5 * depth, eyes: Eyes.mad, lips: Lips.flat };
 	}
 
-	sit(rival: Rival): Stance {
-		void rival;
+	sit(): Stance {
 		return { tilt: 8, gazeX: 8, gazeY: -2, earLeft: -22, earRight: 22, eyes: Eyes.half, lips: Lips.frown };
 	}
 
@@ -538,10 +284,6 @@ class GingerFigure extends CatFigure {
 
 //#region Grey figure
 class GreyFigure extends CatFigure {
-	constructor(gCat: SVGGElement) {
-		super(gCat, { shoulder: 21, hip: 38, tail: 50, thickness: 6.5, ball: 19 });
-	}
-
 	reveal({ time }: Rival): Stance {
 		if (time < 1.1) return { neck: 22 + time * 28, tilt: 9, gazeY: -4, leftX: -26, leftY: -22 * time, eyes: Eyes.shut, lips: Lips.open, squash: -0.05 };
 		return { eyes: Eyes.half, lips: Lips.flat, tilt: 4, ripple: max(0, 1.6 - time) * 4 };
@@ -609,8 +351,7 @@ class GreyFigure extends CatFigure {
 		return { tilt: -11, gazeX: 5, rightX: 25, rightY: -24 + sin(time * 13) * 4, earRight: sin(time * 13) * 8, eyes: Eyes.half, lips: Lips.flat };
 	}
 
-	sit(rival: Rival): Stance {
-		void rival;
+	sit(): Stance {
 		return { tilt: 3, eyes: Eyes.half, lips: Lips.calm };
 	}
 
@@ -623,12 +364,7 @@ class GreyFigure extends CatFigure {
 
 //#region Black figure
 class BlackFigure extends CatFigure {
-	constructor(gCat: SVGGElement) {
-		super(gCat, { shoulder: 10, hip: 20, tail: 82, thickness: 3.6, ball: 6.5 });
-	}
-
-	hidden(rival: Rival): Stance {
-		void rival;
+	hidden(): Stance {
 		return { neck: 9, earLeft: -58, earRight: 58, eyes: Eyes.half };
 	}
 
@@ -697,8 +433,7 @@ class BlackFigure extends CatFigure {
 		return { neck: 52, tilt: side * 18, gazeX: side * 6, earLeft: 10, earRight: -10, curl: 1.3, eyes: Eyes.wide, lips: Lips.flat };
 	}
 
-	sit(rival: Rival): Stance {
-		void rival;
+	sit(): Stance {
 		return { neck: 42, gazeX: -5, earLeft: -26, earRight: 26, curl: 1.2, eyes: Eyes.half, lips: Lips.flat };
 	}
 
@@ -710,15 +445,235 @@ class BlackFigure extends CatFigure {
 }
 //#endregion
 
-//#region Litter
-export class Litter {
-	static figure(fur: Fur, gCat: SVGGElement): CatFigure {
-		switch (fur) {
-		case Fur.ginger: return new GingerFigure(gCat);
-		case Fur.grey: return new GreyFigure(gCat);
-		case Fur.black: return new BlackFigure(gCat);
-		default: throw new TypeError(`Invalid '${fur}' fur`);
+//#region Puppet
+export class Puppet {
+	static #builds: Readonly<Record<Fur, Build>> = {
+		[Fur.ginger]: { figure: new GingerFigure(), shoulder: 14, hip: 30, tail: 62, thickness: 5 },
+		[Fur.grey]: { figure: new GreyFigure(), shoulder: 21, hip: 38, tail: 50, thickness: 6.5 },
+		[Fur.black]: { figure: new BlackFigure(), shoulder: 10, hip: 20, tail: 82, thickness: 3.6 },
+	};
+	static #joints: readonly Joint[] = Object.values(Joint);
+	static #kicks: ReadonlyMap<Act, readonly (readonly [Joint, number])[]> = new Map([
+		[Act.capped, [[Joint.neck, -520], [Joint.squash, 4.5], [Joint.hat, 9]]],
+		[Act.knocked, [[Joint.lean, 260], [Joint.squash, 5], [Joint.puff, 12]]],
+		[Act.flat, [[Joint.squash, 9]]],
+		[Act.flinch, [[Joint.neck, -200]]],
+		[Act.reveal, [[Joint.squash, -2.4]]],
+		[Act.peek, [[Joint.squash, -2.4]]],
+		[Act.throw, [[Joint.squash, -4]]],
+	]);
+	#gCat: SVGGElement;
+	#build: Build;
+	#springs: Readonly<Record<Joint, Spring>> = Puppet.#relaxed();
+	#bones: ReadonlyMap<string, SVGElement>;
+	#torso: Warp;
+	#cloth: Warp;
+	#stars: readonly SVGPathElement[];
+	#naps: readonly SVGPathElement[];
+	#act: Act = Act.hidden;
+	#blink: number = random.number(1, 4);
+	#clock: number = random.number(0, 10);
+
+	constructor(gCat: SVGGElement, fur: Fur) {
+		this.#gCat = gCat;
+		this.#build = Puppet.#builds[fur];
+		this.#bones = new Map(Array.from(gCat.getElements(SVGElement, "[data-bone]"), element => [element.dataset.bone ?? String.empty, element]));
+		this.#torso = new Warp(gCat.getElements(SVGPathElement, "path[data-warp]"));
+		this.#cloth = new Warp(gCat.getElements(SVGPathElement, "path[data-bone=\"cloth\"]"));
+		this.#stars = Array.from(gCat.getElements(SVGPathElement, "g[data-bone=\"stars\"] path"));
+		this.#naps = Array.from(gCat.getElements(SVGPathElement, "g[data-bone=\"doze\"] path"));
+	}
+
+	static #relaxed(): Readonly<Record<Joint, Spring>> {
+		return {
+			[Joint.neck]: new Spring(320, 17),
+			[Joint.lean]: new Spring(190, 11),
+			[Joint.tilt]: new Spring(210, 13),
+			[Joint.gazeX]: new Spring(170, 15),
+			[Joint.gazeY]: new Spring(170, 15),
+			[Joint.earLeft]: new Spring(380, 10),
+			[Joint.earRight]: new Spring(380, 10),
+			[Joint.leftX]: new Spring(340, 21),
+			[Joint.leftY]: new Spring(340, 21),
+			[Joint.rightX]: new Spring(420, 23),
+			[Joint.rightY]: new Spring(420, 23),
+			[Joint.squash]: new Spring(420, 11),
+			[Joint.roll]: new Spring(170, 15),
+			[Joint.slide]: new Spring(170, 15),
+			[Joint.hat]: new Spring(300, 13),
+			[Joint.lump]: new Spring(260, 13),
+			[Joint.stars]: new Spring(170, 15),
+			[Joint.flag]: new Spring(170, 15),
+			[Joint.doze]: new Spring(170, 15),
+			[Joint.puff]: new Spring(240, 12),
+			[Joint.curl]: new Spring(170, 15),
+			[Joint.ball]: new Spring(220, 15),
+		};
+	}
+
+	reset(): void {
+		this.#springs = Puppet.#relaxed();
+	}
+
+	get element(): SVGGElement {
+		return this.#gCat;
+	}
+
+	get paw(): Point {
+		const lean = this.#at(Joint.lean);
+		return { x: this.#at(Joint.leftX) + lean, y: this.#at(Joint.leftY) - this.#at(Joint.neck) };
+	}
+
+	#bone(name: string): SVGElement {
+		return ReferenceError.suppress(this.#bones.get(name), `The cat has no bone '${name}'`);
+	}
+
+	#at(joint: Joint): number {
+		return this.#springs[joint].value;
+	}
+
+	push(joint: Joint, speed: number): void {
+		this.#springs[joint].push(speed);
+	}
+
+	poke(): void {
+		this.push(Joint.squash, 4);
+		this.push(Joint.earLeft, -300);
+		this.push(Joint.earRight, 300);
+	}
+
+	#startle(act: Act): void {
+		for (const [joint, speed] of Puppet.#kicks.get(act) ?? []) this.push(joint, speed);
+		if (act === Act.capped) this.push(Joint.tilt, random.boolean() ? 260 : -260);
+	}
+
+	update(rival: Rival, seconds: number): void {
+		const { act, spot } = rival;
+		if (act !== this.#act) {
+			this.#act = act;
+			this.#startle(act);
 		}
+		this.#clock += seconds;
+		const stance: Stance = this.#build.figure.stance(rival);
+		const springs = this.#springs;
+		for (const joint of Puppet.#joints) {
+			const spring = springs[joint];
+			spring.target = stance[joint] ?? 0;
+			spring.update(seconds);
+		}
+		this.#gCat.setAttribute("transform", `translate(${spot.x} ${spot.y}) scale(${spot.scale})`);
+		this.#look(stance, seconds);
+		this.#draw(rival, stance);
+	}
+
+	#look(stance: Stance, seconds: number): void {
+		const { eyes = Eyes.open, lips = Lips.calm } = stance;
+		let blink = this.#blink - seconds;
+		if (blink < -0.12) blink = random.number(1.6, 4.5);
+		this.#blink = blink;
+		const { dataset } = this.#bone("face");
+		dataset.eyes = eyes === Eyes.open && blink < 0 ? Eyes.shut : eyes;
+		dataset.lips = lips;
+	}
+
+	#draw(rival: Rival, stance: Stance): void {
+		const { shake = 0, hop = 0, ripple = 0, planted = false } = stance;
+		const clock = this.#clock;
+		const { leap, leaving, arriving, bound, camp } = rival;
+		const high = leaving || (arriving && bound === camp.post);
+		const air = 4 * leap * (1 - leap) * (high ? 70 : 30) + hop;
+		const squash = min(0.88, this.#at(Joint.squash) + sin(clock * 2.6) * 0.012);
+		this.#bone("rig").setAttribute("transform", `translate(${this.#at(Joint.slide)} ${-air}) rotate(${this.#at(Joint.roll)}) scale(${1 + squash * 0.55} ${1 - squash})`);
+		const neck = max(6, this.#at(Joint.neck));
+		const lean = this.#at(Joint.lean);
+		const thin = max(0.8, min(1.12, 1.25 - neck * 0.0066));
+		this.#torso.bend((x, y) => {
+			const height = -y / 38;
+			return [x * thin + lean * height * height + sin(height * 5 - clock * 24) * ripple * min(1, height), y * neck / 38];
+		});
+		this.#bone("feet").setAttribute("transform", `scale(${thin} 1)`);
+		const tilt = this.#at(Joint.tilt) + lean * 0.35 + shake;
+		this.#bone("head").setAttribute("transform", `translate(${lean} ${-neck}) rotate(${tilt}) translate(0 -16)`);
+		this.#bone("face").setAttribute("transform", `translate(${this.#at(Joint.gazeX)} ${this.#at(Joint.gazeY)})`);
+		this.#ear("left", this.#at(Joint.earLeft) - shake * 0.8 + sin(clock * 1.3) * 2);
+		this.#ear("right", this.#at(Joint.earRight) - shake * 0.8 + sin(clock * 1.7) * 2);
+		const hat = max(0, this.#at(Joint.hat));
+		this.#bone("hat").setAttribute("transform", `translate(0 ${-6 * (1 - hat)}) scale(${min(1.25, hat * 1.05)} ${hat})`);
+		this.#limb("left", neck, { x: this.#at(Joint.leftX), y: this.#at(Joint.leftY) });
+		this.#limb("right", neck, { x: this.#at(Joint.rightX), y: this.#at(Joint.rightY) });
+		this.#tail(rival, neck);
+		this.#props(rival.character.radius, planted, neck);
+		this.#bones.get("bell")?.setAttribute("transform", `translate(${lean * 0.95} ${-neck * 0.93})`);
+	}
+
+	#ear(name: string, angle: number): void {
+		const gEar = this.#bone(name);
+		const { x = "0", y = "0" } = gEar.dataset;
+		gEar.setAttribute("transform", `translate(${x} ${y}) rotate(${angle})`);
+	}
+
+	#limb(name: string, neck: number, { x, y }: Point): void {
+		const lean = this.#at(Joint.lean);
+		const { shoulder } = this.#build;
+		const side = name === "left" ? -1 : 1;
+		const startX = side * shoulder + lean * 0.8;
+		const startY = 6 - neck;
+		const endX = x + lean;
+		const endY = y - neck;
+		const bend = side * max(0, 26 - abs(endX - startX) - abs(endY - startY) * 0.4) * 0.6;
+		this.#bone(`arm-${name}`).setAttribute("d", `M${startX} ${startY}Q${(startX + endX) / 2 + bend} ${(startY + endY) / 2 + 4} ${endX} ${endY}`);
+		this.#bone(`paw-${name}`).setAttribute("transform", `translate(${endX} ${endY})`);
+	}
+
+	#tail(rival: Rival, neck: number): void {
+		const clock = this.#clock;
+		const { hip, tail, thickness } = this.#build;
+		const curl = this.#at(Joint.curl);
+		const width = thickness * max(0.6, 1 + this.#at(Joint.puff));
+		const left: string[] = [];
+		const right: string[] = [];
+		let x = hip * 0.7;
+		let y = -8;
+		let angle = 0.35 - (rival.home ? neck * 0.008 : 0);
+		for (let index = 0; index <= 8; index++) {
+			const part = index / 8;
+			const half = width * (index === 0 ? 0.8 : 1) * (part > 0.85 ? 0.72 : 1);
+			left.push(`${x + sin(angle) * half} ${y - cos(angle) * half}`);
+			right.push(`${x - sin(angle) * half} ${y + cos(angle) * half}`);
+			angle -= (0.16 + curl * 0.16) + sin(clock * 3.1 - index * 0.55) * 0.11 * part;
+			x += cos(angle) * tail / 8;
+			y += sin(angle) * tail / 8;
+		}
+		this.#bone("tail").setAttribute("d", `M${left.join("L")}Q${x + cos(angle) * width} ${y + sin(angle) * width} ${right.reverse().join("L")}Z`);
+	}
+
+	#props(ball: number, planted: boolean, neck: number): void {
+		const clock = this.#clock;
+		const lean = this.#at(Joint.lean);
+		const left = this.#at(Joint.leftY);
+		const rightX = this.#at(Joint.rightX);
+		const rightY = this.#at(Joint.rightY);
+		const size = max(0, this.#at(Joint.ball)) * ball / 10;
+		const both = ball > 12;
+		const heldX = both ? 0 : rightX;
+		const heldY = both ? min(left, rightY) - ball * 0.8 : rightY - 8;
+		this.#bone("held").setAttribute("transform", `translate(${heldX + lean} ${heldY - neck}) rotate(${clock * 80}) scale(${size})`);
+		this.#bone("lump").setAttribute("transform", `translate(${lean} ${32 - neck}) scale(${max(0, this.#at(Joint.lump))})`);
+		const stars = max(0, this.#at(Joint.stars));
+		for (const [index, star] of this.#stars.entries()) {
+			const angle = clock * 5 + index * 2 * PI / 3;
+			star.setAttribute("transform", `translate(${lean + cos(angle) * 32 * stars} ${-neck - 48 + sin(angle) * 9}) scale(${stars * (0.75 + sin(angle) * 0.25)})`);
+		}
+		const doze = max(0, this.#at(Joint.doze));
+		for (const [index, nap] of this.#naps.entries()) {
+			const part = (clock * 0.32 + index / 3) % 1;
+			nap.setAttribute("transform", `translate(${-18 - part * 24 + sin(part * 9) * 4} ${-62 - part * 46}) scale(${doze * (0.4 + part * 0.8)})`);
+			nap.setAttribute("opacity", String(min(1, (1 - part) * 2)));
+		}
+		const flag = max(0, this.#at(Joint.flag));
+		const place = planted ? "translate(40 -4)" : `translate(${rightX + lean} ${rightY - neck}) rotate(${sin(clock * 7) * 14})`;
+		this.#bone("flag").setAttribute("transform", `${place} scale(${flag})`);
+		if (flag > 0.01) this.#cloth.bend((x, y) => [x, y + sin(x * 0.2 - clock * 8) * x * 0.12]);
 	}
 }
 //#endregion

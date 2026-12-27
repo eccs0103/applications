@@ -361,14 +361,16 @@ export class MergeCat extends EventTarget {
 	#feel(seconds: number): CatMood {
 		const feelings = this.#feelings;
 		const first = feelings.at(0);
-		if (first === undefined) return this.worry > 0.12 ? CatMood.worried : CatMood.calm;
+		if (first === undefined) {
+			if (this.#cheek.target > 0) this.#gulp();
+			return this.worry > 0.12 ? CatMood.worried : CatMood.calm;
+		}
 		const [mood, rest] = first;
 		if (rest > seconds) {
 			feelings[0] = [mood, rest - seconds];
 			return mood;
 		}
 		feelings.shift();
-		if (mood === CatMood.guilty) this.#gulp();
 		return mood;
 	}
 

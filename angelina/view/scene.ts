@@ -244,6 +244,7 @@ export class Scene extends EventTarget {
 			queue.set(actor, [name, point]);
 			return;
 		}
+		clearTimeout(this.#timers.get(name));
 		const yard = this.#yard;
 		const { deed, find } = yard.hit(name);
 		if (name !== "sky") busy.add(actor);
@@ -352,12 +353,10 @@ export class Scene extends EventTarget {
 	}
 
 	#schedule(name: string, actor: Actor): void {
-		const timers = this.#timers;
-		clearTimeout(timers.get(name));
 		const chain = this.#yard.chain(name);
 		const { rest } = chain;
 		if (rest === null) return;
-		timers.set(name, window.setTimeout(() => {
+		this.#timers.set(name, window.setTimeout(() => {
 			chain.settle();
 			actor.settle();
 		}, rest));

@@ -319,10 +319,14 @@ export class Girl {
 		void this.#calm(620);
 	}
 
-	async #calm(duration: number): Promise<void> {
+	async #free(duration: number): Promise<boolean> {
 		const throws = this.#throws;
 		await Promise.asTimeout(duration);
-		if (throws !== this.#throws) return;
+		return throws === this.#throws;
+	}
+
+	async #calm(duration: number): Promise<void> {
+		if (!await this.#free(duration)) return;
 		this.#left.rest();
 		this.#right.rest();
 		this.#gGirl.dataset.pose = "stand";
@@ -359,7 +363,7 @@ export class Girl {
 			right.reach(-14, 66);
 			for (let count = 0; count < 12; count++) {
 				bend.push(count % 2 === 0 ? 90 : -90);
-				await Promise.asTimeout(110);
+				if (!await this.#free(110)) return;
 			}
 			return this.#calm(0);
 		}
@@ -368,7 +372,7 @@ export class Girl {
 			for (let count = 0; count < 7; count++) {
 				left.reach(-7, 62 + count % 2 * 7);
 				right.reach(7, 69 - count % 2 * 7);
-				await Promise.asTimeout(140);
+				if (!await this.#free(140)) return;
 			}
 			return this.#calm(0);
 		case 1:
@@ -376,23 +380,23 @@ export class Girl {
 			void this.feel(Mood.glad, 1500);
 			for (let count = 0; count < 6; count++) {
 				right.reach(count % 2 === 0 ? 52 : 68, 12);
-				await Promise.asTimeout(170);
+				if (!await this.#free(170)) return;
 			}
 			return this.#calm(0);
 		case 2:
 			lookY.target = -3;
 			nod.target = 9;
-			await Promise.asTimeout(1600);
+			if (!await this.#free(1600)) return;
 			lookY.target = 0;
 			nod.target = 0;
 			return;
 		default:
 			bend.target = 5;
 			lookX.target = -2.4;
-			await Promise.asTimeout(900);
+			if (!await this.#free(900)) return;
 			bend.target = -5;
 			lookX.target = 2.4;
-			await Promise.asTimeout(900);
+			if (!await this.#free(900)) return;
 			bend.target = 0;
 			lookX.target = 0;
 		}
