@@ -6,13 +6,11 @@ import { type Ball, type Fir, type Point, type Spot, type Wall } from "../models
 import { Spring } from "../models/spring.js";
 import { Warp } from "./warp.js";
 
-const { sin, cos, abs, PI, max, min } = Math;
+const { sin, cos, abs, PI, max, min, toDegrees } = Math;
 const random = Random.global;
 
 //#region Shape
 class Shape {
-	static #space = "http://www.w3.org/2000/svg" as const;
-
 	static group(parent: SVGElement): SVGElement {
 		return Shape.#add(parent, "g");
 	}
@@ -29,8 +27,8 @@ class Shape {
 		return path;
 	}
 
-	static #add(parent: SVGElement, name: string): SVGElement {
-		const element = document.createElementNS(Shape.#space, name);
+	static #add(parent: SVGElement, name: keyof SVGElementTagNameMap): SVGElement {
+		const element = document.createElementSVG(name);
 		parent.appendChild(element);
 		return element;
 	}
@@ -214,7 +212,7 @@ export class Volley {
 		for (const ball of balls) {
 			const element = elements.get(ball) ?? this.#create(ball);
 			const { spot: { x, y }, angle, stretch } = ball;
-			element.setAttribute("transform", `translate(${x} ${y}) rotate(${angle * 180 / PI}) scale(${ball.radius / 10 * (1 + stretch)} ${ball.radius / 10 * (1 - stretch * 0.7)})`);
+			element.setAttribute("transform", `translate(${x} ${y}) rotate(${toDegrees(angle)}) scale(${ball.radius / 10 * (1 + stretch)} ${ball.radius / 10 * (1 - stretch * 0.7)})`);
 		}
 	}
 

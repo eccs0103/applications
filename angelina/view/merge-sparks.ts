@@ -86,7 +86,7 @@ export class MergeSparks {
 	}
 
 	burst(point: DOMPoint, radius: number, colors: readonly string[]): void {
-		const circleRing = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+		const circleRing = document.createElementSVG("circle");
 		circleRing.setAttribute("r", "20");
 		circleRing.setAttribute("fill", "none");
 		circleRing.setAttribute("stroke", colors[0]);
@@ -100,7 +100,7 @@ export class MergeSparks {
 		const sparks = this.#sparks;
 		const count = min(8 + radius / 5, MergeSparks.#limit - sparks.length);
 		for (let index = 0; index < count; index++) {
-			const pathSpark = document.createElementNS("http://www.w3.org/2000/svg", "path");
+			const pathSpark = document.createElementSVG("path");
 			pathSpark.setAttribute("d", random.item(MergeSparks.#shapes));
 			pathSpark.setAttribute("fill", colors[index % colors.length]);
 			this.#gSparks.appendChild(pathSpark);

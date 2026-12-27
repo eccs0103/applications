@@ -140,7 +140,7 @@ export class Toy {
 		this.#radius = radius;
 		this.#body = Bodies.circle(0, 0, radius, { restitution: 0.12, friction: 0.12, frictionStatic: 0.3, frictionAir: 0.009, slop: 0.04 }, 36);
 
-		const gToy = document.createElementNS("http://www.w3.org/2000/svg", "g");
+		const gToy = document.createElementSVG("g");
 		for (const child of symbolToy.children) gToy.appendChild(child.cloneNode(true));
 		gLayer.appendChild(gToy);
 		this.#gToy = gToy;

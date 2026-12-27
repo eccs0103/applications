@@ -30,7 +30,7 @@ export class Snowball {
 	}
 
 	#circle(radius: number): SVGCircleElement {
-		const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+		const circle = document.createElementSVG("circle");
 		circle.setAttribute("r", String(radius));
 		this.#gFlights.appendChild(circle);
 		return circle;

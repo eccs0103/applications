@@ -124,25 +124,21 @@ export class Garland extends EventTarget {
 
 	static #draw(find: Find, index: number): SVGGElement {
 		const star = find === Find.ending;
-		const gBulb = Garland.#element("g");
+		const gBulb = document.createElementSVG("g");
 		gBulb.classList.add("bulb", star ? "star" : `glass-${index % 5}`);
 		const shape = star ? "star" : "bulb";
 		const useHalo = Garland.#copy(`${shape}-halo`);
 		useHalo.classList.add("halo");
-		const gLight = Garland.#element("g");
+		const gLight = document.createElementSVG("g");
 		gLight.append(useHalo, Garland.#copy(`${shape}-light`));
 		gBulb.append(Garland.#copy(`${shape}-dark`), gLight);
 		return gBulb;
 	}
 
 	static #copy(id: string): SVGUseElement {
-		const use = Garland.#element("use");
+		const use = document.createElementSVG("use");
 		use.setAttribute("href", `#${id}`);
 		return use;
-	}
-
-	static #element<K extends keyof SVGElementTagNameMap>(name: K): SVGElementTagNameMap[K] {
-		return document.createElementNS("http://www.w3.org/2000/svg", name);
 	}
 
 	restore(progress: Progress): void {

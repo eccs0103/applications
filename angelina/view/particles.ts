@@ -35,7 +35,7 @@ class Shape {
 	}
 
 	draw(host: SVGGElement): SVGPathElement {
-		const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+		const path = document.createElementSVG("path");
 		path.setAttribute("d", this.#outline);
 		const colours = this.#colours;
 		path.setAttribute("fill", colours[trunc(random.number(colours.length))]);

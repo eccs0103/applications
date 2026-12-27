@@ -19,7 +19,7 @@ export class Hill extends Actor {
 	async act(deed: Deed, { x, y }: DOMPoint): Promise<void> {
 		const { sound, particles } = this.stage;
 		sound.play(Tone.crunch, 1.2);
-		const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+		const circle = document.createElementSVG("circle");
 		circle.setAttribute("r", "7");
 		circle.classList.add("roller");
 		this.thing.appendChild(circle);

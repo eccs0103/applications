@@ -33,9 +33,9 @@ export class Sky extends Actor {
 		sound.play(Tone.sparkle, 0.9 + (300 - y) / 600);
 		particles.burst(new DOMPoint(x, y), Bit.star, 6);
 		const gWishes = this.part("g#wishes");
-		const gPlace = document.createElementNS("http://www.w3.org/2000/svg", "g");
+		const gPlace = document.createElementSVG("g");
 		gPlace.setAttribute("transform", `translate(${x} ${y})`);
-		const pathStar = document.createElementNS("http://www.w3.org/2000/svg", "path");
+		const pathStar = document.createElementSVG("path");
 		pathStar.setAttribute("d", Sky.#star);
 		pathStar.classList.add("wish");
 		gPlace.appendChild(pathStar);

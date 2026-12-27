@@ -9,7 +9,7 @@ import { FindEvent } from "./find-event.js";
 import { type Garland } from "./garland.js";
 import { Tone, type Sound } from "./sound.js";
 
-const { abs, atan2, ceil, cos, exp, hypot, max, min, sin, sqrt, PI } = Math;
+const { abs, atan2, ceil, cos, exp, hypot, max, min, sin, sqrt, PI, toDegrees } = Math;
 const random = Random.global;
 
 //#region Flake
@@ -326,7 +326,7 @@ class Card {
 
 	#spawn(layer: SVGGElement, point: DOMPoint, names: readonly string[]): Flake {
 		const snow = names === Card.#snow;
-		const node = document.createElementNS("http://www.w3.org/2000/svg", snow ? "circle" : "use");
+		const node = document.createElementSVG(snow ? "circle" : "use");
 		node.classList.add(random.item(names));
 		if (snow) node.setAttribute("r", "10");
 		else node.setAttribute("href", "#spark");
@@ -517,7 +517,7 @@ class Card {
 			const x = rest * rest * start.x + 2 * rest * part * middle.x + part * part * finish.x;
 			const y = rest * rest * start.y + 2 * rest * part * middle.y + part * part * finish.y;
 			const speed = hypot(x - last.x, y - last.y);
-			const angle = atan2(y - last.y, x - last.x) * 180 / PI;
+			const angle = toDegrees(atan2(y - last.y, x - last.x));
 			const stretch = min(0.5, speed / 26);
 			last = new DOMPoint(x, y);
 			Card.#put(this.#gSpark, last, `rotate(${angle.toFixed(1)}) scale(${(1.2 - part * 0.4 + stretch).toFixed(3)} ${(1.2 - part * 0.4 - stretch * 0.6).toFixed(3)})`);
