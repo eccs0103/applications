@@ -94,10 +94,6 @@ dialog#merge {
 			scale: 0.9;
 		}
 
-		&:focus-visible {
-			outline: var(--size-separator) solid var(--color-focus);
-		}
-
 		& svg {
 			width: 1.3em;
 			height: 1.3em;
@@ -163,11 +159,6 @@ dialog#merge {
 
 		& :is([data-part="sparks"], [data-part="shine"], [data-part="guide"]) {
 			pointer-events: none;
-		}
-
-		&:focus-visible [data-part="spot"] {
-			stroke: var(--color-focus);
-			stroke-width: 4;
 		}
 	}
 

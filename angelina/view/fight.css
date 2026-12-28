@@ -22,11 +22,6 @@ dialog#fight {
 			opacity: 1;
 		}
 
-		& [role="button"]:focus-visible {
-			outline: none;
-			filter: drop-shadow(0 0 var(--size-separator) var(--color-focus));
-		}
-
 		& :is([data-bone="flights"], [data-bone="crumbs"], [data-bone="giant"], [data-bone="fish"], [data-bone="lantern"], [data-bone="shine"]) {
 			pointer-events: none;
 		}

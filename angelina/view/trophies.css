@@ -60,12 +60,6 @@ button#garland {
 		fill-opacity: 0.07;
 	}
 
-	&:focus-visible path.reach {
-		fill-opacity: 0.12;
-		stroke: var(--color-focus);
-		stroke-width: 3;
-	}
-
 	&:enabled:active {
 
 		& svg {
@@ -286,11 +280,6 @@ button.toast {
 		display: inline;
 	}
 
-	&:focus-visible path.sheet {
-		stroke: var(--color-focus);
-		stroke-width: 4;
-	}
-
 	&.quiet {
 		transition: opacity calc(3 * var(--time-duration));
 	}
@@ -432,11 +421,6 @@ dialog#album {
 				transform: translateX(calc(var(--size-standart) * 0.7));
 			}
 		}
-
-		&:focus-visible {
-			outline: var(--size-separator) solid var(--color-focus);
-			outline-offset: var(--size-separator);
-		}
 	}
 
 	& button.close {
@@ -457,10 +441,6 @@ dialog#album {
 		&:enabled:active {
 			opacity: 1;
 			scale: 0.9;
-		}
-
-		&:focus-visible {
-			outline: var(--size-separator) solid var(--color-focus);
 		}
 
 		& svg {
@@ -587,11 +567,6 @@ dialog#album {
 		&:enabled:active {
 			opacity: 1;
 			scale: 0.94;
-		}
-
-		&:focus-visible {
-			outline: var(--size-separator) solid rgb(43, 70, 133);
-			outline-offset: var(--size-small-separator);
 		}
 
 		&[aria-pressed="true"] {
