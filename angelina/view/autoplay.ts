@@ -223,8 +223,12 @@ export class Autoplay extends EventTarget {
 		await this.#read();
 	}
 
+	static #opened(dialog: string): boolean {
+		return document.querySelector(`dialog#${dialog}:modal`) !== null;
+	}
+
 	async #enter(name: string, dialog: string): Promise<boolean> {
-		const opened = (): boolean => document.querySelector(`dialog#${dialog}:modal`) !== null;
+		const opened = Autoplay.#opened.bind(Autoplay, dialog);
 		for (let taps = 0; taps < 8 && !opened(); taps++) {
 			await this.#tap(`g#${name}`);
 			await this.#until(opened, 3200);

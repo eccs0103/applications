@@ -48,10 +48,14 @@ export class Readability {
 		return names;
 	}
 
+	static #resolve(colors: ReadonlyMap<string, Color>, vocabulary: Vocabulary, name: string): Color {
+		return ReferenceError.suppress(vocabulary.resolve(colors, name), `No color for '${name}'`);
+	}
+
 	// Desktop recolors the text of a selected message, Android keeps it, so a selected bubble made for the other text color hides the letters. The time and the icons follow the bubble they are drawn on.
 	static plainSelection(colors: ReadonlyMap<string, Color>, vocabulary: Vocabulary, rules: readonly Rule[]): Map<string, Color> {
 		const plain = new Map<string, Color>();
-		const resolve = (name: string) => ReferenceError.suppress(vocabulary.resolve(colors, name), `No color for '${name}'`);
+		const resolve = Readability.#resolve.bind(Readability, colors, vocabulary);
 		const base = Readability.#layer(resolve("windowBg"), Color.newBlack);
 		for (const { prefix, text, normal, selected } of Readability.#bubbles) {
 			const [before, after] = [selected, normal].map((name) => {

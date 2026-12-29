@@ -67,7 +67,7 @@ export class Scene extends EventTarget {
 		this.#snowball = new Snowball(gFlights);
 		this.#weather = new Weather(body.getElement(HTMLCanvasElement, "canvas#snowfall"));
 		this.#guide = new Guide(svgYard.getElement(SVGGElement, "g#hint"));
-		const group = (id: string): SVGGElement => svgYard.getElement(SVGGElement, `g#${id}`);
+		const group = Scene.#group.bind(Scene, svgYard);
 		this.#cat = new Cat(group("cat"), stage);
 		this.#box = new Box(group("box"), stage);
 		this.#bird = new Bird(group("bird"), stage);
@@ -104,6 +104,10 @@ export class Scene extends EventTarget {
 		if (progress.finds.has(Find.ending)) this.#feast();
 		const engine = new FastEngine({ launch: true });
 		engine.addEventListener("trigger", event => this.#update(min(0.05, engine.delta)));
+	}
+
+	static #group(svgYard: SVGSVGElement, id: string): SVGGElement {
+		return svgYard.getElement(SVGGElement, `g#${id}`);
 	}
 
 	addEventListener<K extends keyof SceneEventMap>(type: K, listener: (this: Scene, event: SceneEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;

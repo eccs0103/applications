@@ -51,6 +51,7 @@
 		"angelina/view/toaster.ts",
 		"angelina/view/warp.ts",
 		"angelina/view/weather.ts",
+		"angelina/view/winter-yard.ts",
 		"telegram-theme-converter/controllers/app-controller.tsx",
 		"telegram-theme-converter/models/progress.ts",
 		"telegram-theme-converter/services/client-bridge.ts",

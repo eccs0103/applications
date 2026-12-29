@@ -181,7 +181,7 @@ class Clearing {
 		this.#gLap = gYard.getElement(SVGGElement, "g[data-slot=\"lap\"]");
 		this.#hostess = new Hostess(gYard);
 		this.#fort = new Fort(gYard.getElement(SVGGElement, "g[data-bone=\"fort\"]"), 400);
-		const bench = (fur: Fur) => new Bench(svgClearing.getElement(SVGGElement, `g[data-bench="${fur}"]`), fur);
+		const bench = Clearing.#bench.bind(Clearing, svgClearing);
 		this.#benches = { [Fur.ginger]: bench(Fur.ginger), [Fur.grey]: bench(Fur.grey), [Fur.black]: bench(Fur.black) };
 		this.#moon = new MoonFace(svgClearing.getElement(SVGGElement, "g[data-bone=\"moon\"]"));
 		this.#volley = new Volley(svgClearing.getElement(SVGGElement, "g[data-bone=\"flights\"]"));
@@ -189,6 +189,10 @@ class Clearing {
 		this.#twinkles = new Twinkles(svgClearing.getElement(SVGGElement, "g[data-bone=\"twinkles\"]"));
 		this.#fish = new Fish(svgClearing.getElement(SVGGElement, "g[data-bone=\"fish\"]"));
 		this.#lump = new Warp(this.#gGiant.getElements(SVGPathElement, "path[data-bone=\"snow\"]"));
+	}
+
+	static #bench(svgClearing: SVGSVGElement, fur: Fur): Bench {
+		return new Bench(svgClearing.getElement(SVGGElement, `g[data-bench="${fur}"]`), fur);
 	}
 
 	get hostess(): Hostess {
