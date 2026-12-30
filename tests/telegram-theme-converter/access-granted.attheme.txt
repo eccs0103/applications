@@ -50,7 +50,7 @@ dialogsNameFgActive fff1f1f1
 dialogsNameFgOver fff1f1f1
 dialogsOnlineBadgeFg ff00ff81
 dialogsOnlineBadgeFgActive ff00ff81
-dialogsReactionIconFg fff05459
+dialogsReactionIconFg ffeb5e5e
 dialogsRippleBgActive 1effffff
 dialogsSendingIconFg ff6e6e6e
 dialogsSendingIconFgActive ff6e6e6e
@@ -268,7 +268,7 @@ msgWaveformOutActive ff212121
 msgWaveformOutActiveSelected ff212121
 msgWaveformOutInactive 4d000000
 msgWaveformOutInactiveSelected 4d000000
-overviewCheckBgActive ff4cb4f5
+overviewCheckBgActive ff37f794
 overviewCheckFgActive ffffffff
 overviewPhotoSelectOverlay 2a34eaa1
 paymentsTipActive ff61bd67

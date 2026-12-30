@@ -209,6 +209,8 @@ describe("RuleTable", () => {
 		["groupCallMembersFg", "voipgroup_nameText"],
 		["trayCounterBg", null],
 		["trayCounterFg", null],
+		["dialogsReactionIconFg", "dialogReactionMentionBackground"],
+		["historyPinnedBg", "chat_topPanelBackground"],
 	])("paints Desktop '%s' with Android '%s'", async (target, source) => {
 		const { table } = await Fixture.load();
 		expect(Fixture.source(table.desktop, target)).toBe(source);
