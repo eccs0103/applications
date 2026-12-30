@@ -342,7 +342,7 @@ topBarBg ff181819
 trayCounterBgMute ff454545
 windowActiveTextFg ff64b5ef
 windowBg ff181819
-windowBgActive ff229af0
+windowBgActive ff48a6ef
 windowBgOver ff0b0b0c
 windowBgRipple 1effffff
 windowBoldFg ffffffff

@@ -3128,11 +3128,11 @@
 		},
 		{
 			"target": "windowBgActive",
-			"source": "featuredStickers_addButton"
+			"source": "radioBackgroundChecked"
 		},
 		{
 			"target": "windowFgActive",
-			"source": "featuredStickers_buttonText"
+			"source": "checkboxCheck"
 		},
 		{
 			"target": "windowActiveTextFg",
