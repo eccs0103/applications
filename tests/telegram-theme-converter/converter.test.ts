@@ -304,6 +304,20 @@ describe("Converter", () => {
 		}
 	});
 
+	it.each([
+		["dark icons on a dark window", "#212121", "#1a1d21", true],
+		["see-through icons on a dark window", "#181919", "#10ffffff", true],
+		["light icons on a dark window", "#181919", "#78fdfdff", false],
+		["grey icons on a white window", "#ffffff", "#8e8e93", false],
+	])("leaves the icons to Desktop only where its window hides them: %s", async (_, window, icon, hidden) => {
+		const { converter } = await Fixture.load();
+		const { theme, report } = await converter.androidToDesktop(AndroidTheme.parse(TestData.codec.encode(`windowBackgroundWhite=${window}\nactionBarDefaultSubmenuItemIcon=${icon}`), TestData.codec), TestData.codec);
+		for (const name of ["menuIconFg", "menuIconFgOver", "menuSubmenuArrowFg"]) {
+			expect(theme.colors.has(name), name).toBe(!hidden);
+			expect(report.keysBy(KeyOutcome.defaulted).includes(name), name).toBe(hidden);
+		}
+	});
+
 	it("keeps the gap between messages see-through on every background", async () => {
 		const { converter } = await Fixture.load();
 		for (const lines of ["", "chat_wallpaper=#5390d1", "chat_wallpaper=#5390d1\nchat_wallpaper_gradient_to=#abc8e0"]) {

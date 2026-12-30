@@ -16,12 +16,14 @@ interface Bubble {
 export class Readability {
 	static #leastCode: number = 2.5;
 	static #leastText: number = 4;
+	static #leastIcon: number = 1.5;
 	static #shade: number = 63 / 255;
 	static #blocks: ReadonlyMap<string, string> = new Map([
 		["msgInMonoFg", "msgInBg"],
 		["msgOutMonoFg", "msgOutBg"],
 	]);
 	static #menu: readonly string[] = ["groupCallMenuBg", "groupCallMenuBgOver", "groupCallMenuBgRipple"];
+	static #icons: readonly string[] = ["menuIconFg", "menuIconFgOver", "menuSubmenuArrowFg"];
 	static #suffix: string = "Selected";
 	static #bubbles: readonly Bubble[] = [
 		{ prefix: "chat_in", text: "historyTextInFg", normal: "msgInBg", selected: "msgInBgSelected" },
@@ -60,6 +62,11 @@ export class Readability {
 	// Desktop writes the photo viewer's menu in groupCallMembersFg, the white text of the dark call window, so a light menu hides it.
 	static hiddenMenu(colors: ReadonlyMap<string, Color>): readonly string[] {
 		return Readability.#hides(colors, "groupCallMembersFg", "groupCallMenuBg", Readability.#leastText) ? Readability.#menu : [];
+	}
+
+	// Desktop draws the back arrow, the close button and the switched-off toggles in menuIconFg on the window, Android draws its source only on the menu.
+	static hiddenIcons(colors: ReadonlyMap<string, Color>): readonly string[] {
+		return Readability.#hides(colors, "menuIconFg", "windowBg", Readability.#leastIcon) ? Readability.#icons : [];
 	}
 
 	static #resolve(colors: ReadonlyMap<string, Color>, vocabulary: Vocabulary, name: string): Color {
