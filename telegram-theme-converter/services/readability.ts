@@ -21,6 +21,7 @@ export class Readability {
 		["msgInMonoFg", "msgInBg"],
 		["msgOutMonoFg", "msgOutBg"],
 	]);
+	static #menu: readonly string[] = ["groupCallMenuBg", "groupCallMenuBgOver", "groupCallMenuBgRipple"];
 	static #suffix: string = "Selected";
 	static #bubbles: readonly Bubble[] = [
 		{ prefix: "chat_in", text: "historyTextInFg", normal: "msgInBg", selected: "msgInBgSelected" },
@@ -29,6 +30,14 @@ export class Readability {
 
 	static #layer(color: Readonly<Color>, below: Readonly<Color>): Color {
 		return Color.mix(below, new Color(color).pass(1), color.alpha);
+	}
+
+	static #hides(colors: ReadonlyMap<string, Color>, front: string, back: string, least: number): boolean {
+		const text = colors.get(front);
+		const surface = colors.get(back);
+		if (text === undefined || surface === undefined) return false;
+		const below = Readability.#layer(surface, Color.newBlack);
+		return Color.contrast(Readability.#layer(text, below), below) < least;
 	}
 
 	// On a dark theme Desktop paints a code block as 75% black over the bubble, even a white one (ChatStyle::messageStyle), so dark text that suits the bubble vanishes in the block.
@@ -46,6 +55,11 @@ export class Readability {
 			if (Color.contrast(Readability.#layer(text, block), block) < Readability.#leastCode) names.push(name);
 		}
 		return names;
+	}
+
+	// Desktop writes the photo viewer's menu in groupCallMembersFg, the white text of the dark call window, so a light menu hides it.
+	static hiddenMenu(colors: ReadonlyMap<string, Color>): readonly string[] {
+		return Readability.#hides(colors, "groupCallMembersFg", "groupCallMenuBg", Readability.#leastText) ? Readability.#menu : [];
 	}
 
 	static #resolve(colors: ReadonlyMap<string, Color>, vocabulary: Vocabulary, name: string): Color {

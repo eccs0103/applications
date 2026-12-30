@@ -5088,15 +5088,15 @@
 		},
 		{
 			"target": "groupCallMenuBg",
-			"source": "voipgroup_dialogBackground"
+			"source": "actionBarDefaultSubmenuBackground"
 		},
 		{
 			"target": "groupCallMenuBgOver",
-			"source": "voipgroup_searchBackground"
+			"source": "actionBarDefaultSelector"
 		},
 		{
 			"target": "groupCallMenuBgRipple",
-			"source": "voipgroup_listSelector"
+			"source": "actionBarDefaultSelector"
 		},
 		{
 			"target": "groupCallLeaveBg",

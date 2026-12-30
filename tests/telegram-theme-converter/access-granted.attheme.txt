@@ -102,9 +102,9 @@ groupCallMembersBg ff222a33
 groupCallMembersBgOver ff303b47
 groupCallMembersBgRipple 0effffff
 groupCallMembersFg ffffffff
-groupCallMenuBg ff1c2229
-groupCallMenuBgOver ff303b47
-groupCallMenuBgRipple 0effffff
+groupCallMenuBg ff282929
+groupCallMenuBgOver 16ffffff
+groupCallMenuBgRipple 16ffffff
 groupCallMuted1 ff0976e3
 groupCallMuted2 ff2bceff
 historyCallArrowInFg ff48dd76

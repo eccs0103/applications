@@ -67,7 +67,7 @@ export class Converter {
 
 	async androidToDesktop(source: Readonly<AndroidTheme>, codec: Codec): Promise<ConversionResult<DesktopTheme>> {
 		const { colors, report } = this.#convert(source.colors, this.#androidVocabulary, this.#ruleTable.desktop);
-		for (const name of Readability.hiddenCode(colors)) {
+		for (const name of [...Readability.hiddenCode(colors), ...Readability.hiddenMenu(colors)]) {
 			colors.delete(name);
 			report.revise(name, KeyOutcome.defaulted);
 		}

@@ -196,6 +196,10 @@ describe("RuleTable", () => {
 		["emojiIconFg", "chat_emojiPanelIcon"],
 		["statisticsChartLineBlue", "statisticChartLine_blue"],
 		["settingsIconBg1", "color_red"],
+		["groupCallMenuBg", "actionBarDefaultSubmenuBackground"],
+		["groupCallMenuBgOver", "actionBarDefaultSelector"],
+		["groupCallMenuBgRipple", "actionBarDefaultSelector"],
+		["groupCallMembersFg", "voipgroup_nameText"],
 		["trayCounterBg", null],
 		["trayCounterFg", null],
 	])("paints Desktop '%s' with Android '%s'", async (target, source) => {
@@ -221,6 +225,7 @@ describe("Converter", () => {
 	it("copies every color unchanged to exactly its own keys, Android -> Desktop", async () => {
 		const { android, table, converter } = await Fixture.load();
 		const markers = Fixture.markers(android);
+		markers.set("voipgroup_nameText", Color.newBlack);
 		const { colors } = (await converter.androidToDesktop(new AndroidTheme(markers, null), TestData.codec)).theme;
 		for (const { target, source, color } of table.desktop) {
 			if (source === null) {
@@ -275,6 +280,18 @@ describe("Converter", () => {
 		const lines = [`windowBackgroundWhite=${window}`, ...["in", "out"].map(side => `chat_${side}Bubble=${bubble}`), ...["In", "Out"].map(side => `chat_messageText${side}=${text}`)];
 		const { theme, report } = await converter.androidToDesktop(AndroidTheme.parse(TestData.codec.encode(lines.join("\n")), TestData.codec), TestData.codec);
 		for (const name of ["msgInMonoFg", "msgOutMonoFg"]) {
+			expect(theme.colors.has(name), name).toBe(!hidden);
+			expect(report.keysBy(KeyOutcome.defaulted).includes(name), name).toBe(hidden);
+		}
+	});
+
+	it.each([
+		["a dark menu", "#282929", false],
+		["a white menu", "#ffffff", true],
+	])("gives the photo viewer the theme's menu only where its white text stays readable: %s", async (_, menu, hidden) => {
+		const { converter } = await Fixture.load();
+		const { theme, report } = await converter.androidToDesktop(AndroidTheme.parse(TestData.codec.encode(`actionBarDefaultSubmenuBackground=${menu}`), TestData.codec), TestData.codec);
+		for (const name of ["groupCallMenuBg", "groupCallMenuBgOver", "groupCallMenuBgRipple"]) {
 			expect(theme.colors.has(name), name).toBe(!hidden);
 			expect(report.keysBy(KeyOutcome.defaulted).includes(name), name).toBe(hidden);
 		}
@@ -626,7 +643,7 @@ describe("Every screen", () => {
 			["Music player", "windowFg", ["windowBg", "mediaPlayerBg"], 4.5],
 			["Photo viewer", "mediaviewCaptionFg", ["mediaviewBg", "mediaviewCaptionBg"], 4.5],
 			["Photo viewer", "mediaviewControlFg", ["mediaviewBg"], 2.5],
-			["Photo viewer, menu", "mediaviewMenuFg", ["mediaviewBg", "mediaviewMenuBg"], 4.5],
+			["Photo viewer, menu", "groupCallMembersFg", ["mediaviewBg", "groupCallMenuBg"], 4.5],
 			["Article page", "windowFg", ["windowBg"], 4.5],
 			["Article page", "windowSubTextFg", ["windowBg"], 2.5],
 			["Article page", "windowActiveTextFg", ["windowBg"], 2.5],
