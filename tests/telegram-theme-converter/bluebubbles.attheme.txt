@@ -189,8 +189,8 @@ mediaviewFileGreenCornerFg ff61c752
 mediaviewFileRedCornerFg ffe05356
 mediaviewFileYellowCornerFg ffe3b727
 menuBg ffffffff
-menuBgOver fff2f2f2
-menuBgRipple fff2f2f2
+menuBgOver fff6f6f6
+menuBgRipple ffe2e2e2
 menuFgDisabled ffa8a8a8
 menuIconFg ff1a1d21
 menuIconFgOver ff1a1d21

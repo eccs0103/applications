@@ -3240,15 +3240,15 @@
 		},
 		{
 			"target": "menuBg",
-			"source": "actionBarDefaultSubmenuBackground"
+			"source": "windowBackgroundWhite"
 		},
 		{
 			"target": "menuBgOver",
-			"source": "actionBarDefaultSelector"
+			"source": "graySection"
 		},
 		{
 			"target": "menuBgRipple",
-			"source": "actionBarDefaultSelector"
+			"source": "actionBarActionModeDefaultSelector"
 		},
 		{
 			"target": "menuIconFg",

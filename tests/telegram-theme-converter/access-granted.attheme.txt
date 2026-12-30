@@ -195,9 +195,9 @@ mediaviewFileBlueCornerFg ff3c78ec
 mediaviewFileGreenCornerFg ff3dc23f
 mediaviewFileRedCornerFg fff34c44
 mediaviewFileYellowCornerFg ffdeac1f
-menuBg ff282929
-menuBgOver 16ffffff
-menuBgRipple 16ffffff
+menuBg ff181919
+menuBgOver ff0b0c0c
+menuBgRipple 1effffff
 menuFgDisabled ff7d7d7d
 menuIconFg 78fcffff
 menuIconFgOver 78fcffff
