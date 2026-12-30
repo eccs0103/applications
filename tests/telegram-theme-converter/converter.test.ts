@@ -196,6 +196,8 @@ describe("RuleTable", () => {
 		["emojiIconFg", "chat_emojiPanelIcon"],
 		["statisticsChartLineBlue", "statisticChartLine_blue"],
 		["settingsIconBg1", "color_red"],
+		["trayCounterBg", null],
+		["trayCounterFg", null],
 	])("paints Desktop '%s' with Android '%s'", async (target, source) => {
 		const { table } = await Fixture.load();
 		expect(Fixture.source(table.desktop, target)).toBe(source);

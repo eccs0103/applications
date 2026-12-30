@@ -333,9 +333,7 @@ tooltipBg ea272f38
 tooltipBorderFg ea272f38
 tooltipFg ffffffff
 topBarBg ffffffff
-trayCounterBg ff229af0
 trayCounterBgMute ffbec3c7
-trayCounterFg ffffffff
 windowActiveTextFg ff077fc8
 windowBg ffffffff
 windowBgActive ff229af0

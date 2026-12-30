@@ -3472,7 +3472,7 @@
 		},
 		{
 			"target": "trayCounterBg",
-			"source": "chats_unreadCounter"
+			"source": null
 		},
 		{
 			"target": "trayCounterBgMute",
@@ -3480,7 +3480,7 @@
 		},
 		{
 			"target": "trayCounterFg",
-			"source": "chats_unreadCounterText"
+			"source": null
 		},
 		{
 			"target": "trayCounterBgMacInvert",
