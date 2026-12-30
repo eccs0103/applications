@@ -220,9 +220,9 @@ describe("Converter", () => {
 		const { android, table, converter } = await Fixture.load();
 		const markers = Fixture.markers(android);
 		const { colors } = (await converter.androidToDesktop(new AndroidTheme(markers, null), TestData.codec)).theme;
-		for (const { target, source } of table.desktop) {
+		for (const { target, source, color } of table.desktop) {
 			if (source === null) {
-				expect(colors.has(target), target).toBe(false);
+				expect(colors.get(target)?.alpha ?? null, target).toBe(color === null ? null : 0);
 				continue;
 			}
 			expect(value(colors, target), target).toBe(value(markers, source));
@@ -275,6 +275,14 @@ describe("Converter", () => {
 		for (const name of ["msgInMonoFg", "msgOutMonoFg"]) {
 			expect(theme.colors.has(name), name).toBe(!hidden);
 			expect(report.keysBy(KeyOutcome.defaulted).includes(name), name).toBe(hidden);
+		}
+	});
+
+	it("keeps the gap between messages see-through on every background", async () => {
+		const { converter } = await Fixture.load();
+		for (const lines of ["", "chat_wallpaper=#5390d1", "chat_wallpaper=#5390d1\nchat_wallpaper_gradient_to=#abc8e0"]) {
+			const { colors } = (await converter.androidToDesktop(AndroidTheme.parse(TestData.codec.encode(lines), TestData.codec), TestData.codec)).theme;
+			for (const name of ["msgInShadow", "msgInShadowSelected", "msgOutShadow", "msgOutShadowSelected"]) expect(colors.get(name)?.alpha, name).toBe(0);
 		}
 	});
 

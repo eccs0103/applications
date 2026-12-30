@@ -39,7 +39,12 @@ export class Converter {
 		const colors = new Map<string, Color>();
 		const read = new Set<string>();
 
-		for (const { target, source: key } of rules) {
+		for (const { target, source: key, color: fixed } of rules) {
+			if (fixed !== null) {
+				colors.set(target, Color.parse(fixed, { deep: true }));
+				report.record(target, KeyOutcome.defaulted);
+				continue;
+			}
 			let color: Color | null = null;
 			if (key !== null) {
 				color = vocabulary.resolve(source, key);

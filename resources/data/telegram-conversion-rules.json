@@ -4272,19 +4272,19 @@
 		},
 		{
 			"target": "msgInShadow",
-			"source": null
+			"color": "#00000000"
 		},
 		{
 			"target": "msgInShadowSelected",
-			"source": null
+			"color": "#00000000"
 		},
 		{
 			"target": "msgOutShadow",
-			"source": null
+			"color": "#00000000"
 		},
 		{
 			"target": "msgOutShadowSelected",
-			"source": null
+			"color": "#00000000"
 		},
 		{
 			"target": "msgInDateFg",

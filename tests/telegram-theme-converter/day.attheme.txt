@@ -243,6 +243,8 @@ msgInReplyBarColor ff3e91e0
 msgInReplyBarSelColor ff3e91e0
 msgInServiceFg ff3083da
 msgInServiceFgSelected ff3083da
+msgInShadow 00000000
+msgInShadowSelected 00000000
 msgOutBg ff2d7ed5
 msgOutBgSelected ff4280d1
 msgOutDateFg ffc7e6ff
@@ -252,6 +254,8 @@ msgOutReplyBarColor ffffffff
 msgOutReplyBarSelColor ffffffff
 msgOutServiceFg ffffffff
 msgOutServiceFgSelected ffffffff
+msgOutShadow 00000000
+msgOutShadowSelected 00000000
 msgSelectOverlay 08000000
 msgServiceBg f4ffffff
 msgServiceBgSelected 10000000

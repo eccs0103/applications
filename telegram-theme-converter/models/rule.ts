@@ -10,5 +10,8 @@ export class Rule extends Model {
 
 	@Field(Nullable.Of(String), { name: "source" })
 	source: string | null = null;
+
+	@Field(Nullable.Of(String), { name: "color" })
+	color: string | null = null;
 }
 //#endregion
