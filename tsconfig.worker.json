@@ -6,6 +6,7 @@
 	"include": [
 		"209-birthdays/services/service-worker.ts",
 		"telegram-theme-converter/models/conversion.ts",
-		"telegram-theme-converter/services/conversion-service.ts"
+		"telegram-theme-converter/services/conversion-service.ts",
+		"telegram-theme-converter/services/sample-service.ts"
 	]
 }

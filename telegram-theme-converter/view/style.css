@@ -32,14 +32,40 @@ button {
 section#source {
 	border: var(--size-small-separator) dashed var(--color-light-negative);
 	text-align: center;
+}
 
-	&[data-compact="false"] {
-		flex: 1;
+button#choose {
+	color: rgb(0, 0, 0);
+
+	& span.icon {
+		--url: url(../../assets/icons/file-arrow-up.svg);
 	}
 }
 
-button#choose span.icon {
-	--url: url(../../assets/icons/file-arrow-up.svg);
+span#drop {
+	@media not ((hover: hover) and (pointer: fine)) {
+		display: none;
+	}
+}
+
+/* Shelf */
+section#shelf > ul {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(4.5 * var(--size-standart))), 1fr));
+	gap: var(--size-gap);
+	list-style: none;
+	padding-block: var(--size-gap);
+
+	& > li > button {
+		inline-size: 100%;
+		block-size: 100%;
+		text-align: center;
+	}
+
+	& .drawing {
+		inline-size: 100%;
+		block-size: calc(6 * var(--size-standart));
+	}
 }
 
 p#hover {

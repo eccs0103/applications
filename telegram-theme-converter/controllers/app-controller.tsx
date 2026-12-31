@@ -8,6 +8,7 @@ import { AnalyticsController } from "../../environment/controllers/analytics-con
 import { ClientBridge } from "../services/client-bridge.js";
 import { ClientCodec } from "../services/client-codec.js";
 import { ConversionService } from "../services/conversion-service.js";
+import { SampleService } from "../services/sample-service.js";
 import { VocabularyService } from "../services/vocabulary-service.js";
 import { ConverterApp } from "../view/converter-app.js";
 
@@ -17,11 +18,12 @@ const { baseURI, body } = document;
 class AppController extends Controller {
 	async run(): Promise<void> {
 		void AnalyticsController.launch();
-		const vocabularies = new VocabularyService(new ClientBridge(), new URI(baseURI));
-		const service = new ConversionService(vocabularies, new ClientCodec());
+		const bridge = new ClientBridge();
+		const service = new ConversionService(new VocabularyService(bridge, new URI(baseURI)), new ClientCodec());
+		const shelf = new SampleService(bridge, new URI(baseURI), service);
 
 		const divRoot = body.getElement(HTMLDivElement, "div#root");
-		createRoot(divRoot).render(<StrictMode><ConverterApp service={service} /></StrictMode>);
+		createRoot(divRoot).render(<StrictMode><ConverterApp service={service} shelf={shelf} /></StrictMode>);
 
 		MetadataInjector.inject({
 			type: "Application",

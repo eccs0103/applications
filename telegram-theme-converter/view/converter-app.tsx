@@ -5,16 +5,20 @@ import { type ChangeEvent, type ReactElement, type RefObject, useCallback, useEf
 import { Progress, Stage } from "../models/progress.js";
 import { Refusal } from "../models/refusal.js";
 import { type ConversionService } from "../services/conversion-service.js";
+import { type Sample, type SampleService } from "../services/sample-service.js";
 import { FileDrop } from "./file-drop.js";
 import { ResultPanel } from "./result-panel.js";
+import { ThemeShelf } from "./theme-shelf.js";
 
 //#region Converter app
 export interface ConverterAppProps {
 	service: ConversionService;
+	shelf: SampleService;
 }
 
-export function ConverterApp({ service }: ConverterAppProps): ReactElement {
+export function ConverterApp({ service, shelf }: ConverterAppProps): ReactElement {
 	const [progress, setProgress] = useState<Progress>(Progress.idle);
+	const [samples, setSamples] = useState<readonly Sample[]>([]);
 	const [hovered, setHovered] = useState<boolean>(false);
 	const refTurn: RefObject<number> = useRef(0);
 	const refInput: RefObject<HTMLInputElement | null> = useRef(null);
@@ -25,12 +29,12 @@ export function ConverterApp({ service }: ConverterAppProps): ReactElement {
 	const load = useCallback(async (): Promise<void> => {
 		const turn = refTurn.current;
 		try {
-			await service.load();
+			setSamples(await shelf.load());
 			if (turn === refTurn.current) setProgress(Progress.idle());
 		} catch {
 			if (turn === refTurn.current) setProgress(previous => previous.disconnect());
 		}
-	}, [service]);
+	}, [shelf]);
 
 	const convert = useCallback(async (source: File): Promise<void> => {
 		const turn = ++refTurn.current;
@@ -85,14 +89,14 @@ export function ConverterApp({ service }: ConverterAppProps): ReactElement {
 			</div>
 			{conversion === null ? null : <ResultPanel conversion={conversion} />}
 			<section id="source" className="rounded with-padding large-padding flex column center with-gap" data-compact={conversion !== null}>
-				<h2 className="font-larger-3">{conversion === null ? "Drop a theme here" : "Another theme"}</h2>
-				<p>.attheme or .tdesktop-theme</p>
 				<input ref={refInput} type="file" accept=".attheme,.tdesktop-theme" hidden onChange={accept} />
-				<button id="choose" ref={refChoose} type="button" className="layer rounded with-padding flex center with-gap" onClick={choose}>
+				<button id="choose" ref={refChoose} type="button" className="rounded highlight-background with-padding large-padding flex center with-gap font-larger-2" onClick={choose}>
 					<span className="icon in-line"></span>
-					<span>Choose a file</span>
+					<span>Choose a theme</span>
 				</button>
+				<p>.attheme or .tdesktop-theme<span id="drop">, or drop it here</span></p>
 			</section>
+			<ThemeShelf samples={samples} onChoose={source => void convert(source)} />
 			<p id="hover" className="layer rounded flex center font-larger-5" hidden={!hovered} aria-hidden="true">Drop to convert</p>
 		</main>
 	);
