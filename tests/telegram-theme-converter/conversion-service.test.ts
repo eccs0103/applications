@@ -5,12 +5,14 @@ import { Color, URI } from "adaptive-extender/node";
 import AsyncFileSystem from "node:fs/promises";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { Platform } from "../../telegram-theme-converter/models/preview.js";
+import { KeyOutcome } from "../../telegram-theme-converter/models/report.js";
 import { Refusal } from "../../telegram-theme-converter/models/refusal.js";
 import { AndroidTheme } from "../../telegram-theme-converter/models/android-theme.js";
 import { DesktopTheme } from "../../telegram-theme-converter/models/desktop-theme.js";
 import { ArchiveWriter } from "../../telegram-theme-converter/services/archive-writer.js";
 import { type Bridge } from "../../telegram-theme-converter/services/bridge.js";
 import { ConversionService } from "../../telegram-theme-converter/services/conversion-service.js";
+import { SampleService } from "../../telegram-theme-converter/services/sample-service.js";
 import { VocabularyService } from "../../telegram-theme-converter/services/vocabulary-service.js";
 import { TestData } from "./test-data.js";
 
@@ -144,5 +146,39 @@ describe("ConversionService", () => {
 			bridge.broken = false;
 			expect((await offline.convert(source)).file.name).toBe("theme.tdesktop-theme");
 		});
+	});
+
+	describe("shows every colour", () => {
+		it("with the key it came from, before and after", async () => {
+			const { swatches } = await service.convert(file("theme.attheme", "chat_outBubble=#ff102030\nchat_wallpaper=#ff405060\n"));
+			const bubble = swatches.find(({ key }) => key === "msgOutBg");
+			expect([bubble?.origin, bubble?.outcome, bubble?.before, bubble?.after]).toEqual(["chat_outBubble", KeyOutcome.copied, "#102030ff", "#102030ff"]);
+			const wallpaper = swatches.find(({ key }) => key === "chat_wallpaper");
+			expect([wallpaper?.target, wallpaper?.before, wallpaper?.after]).toEqual([null, "#405060ff", "#405060ff"]);
+		});
+
+		it("once, in both directions", async () => {
+			for (const name of ["access-granted.attheme", "night-custom-base.tdesktop-theme"]) {
+				const conversion = await service.convert(file(name, await TestData.fixture(name)));
+				const { swatches } = conversion;
+				expect(new Set(swatches.map(({ key }) => key)).size).toBe(swatches.length);
+				expect(Object.values(KeyOutcome).reduce((sum, outcome) => sum + conversion.count(outcome), 0)).toBe(swatches.length);
+				expect(swatches.filter(({ outcome, before, after }) => outcome === KeyOutcome.copied && (before === null || after === null))).toEqual([]);
+				expect(swatches.filter(({ outcome, after }) => outcome === KeyOutcome.dropped && after !== null)).toEqual([]);
+			}
+		});
+
+		it("with its drawn place in both apps", async () => {
+			const { source, result } = await service.convert(file("theme.attheme", "chat_outBubble=#ff102030\n"));
+			expect(source.spots("chat_outBubble")).toEqual(["--color-out"]);
+			expect(result.spots("msgOutBg")).toEqual(["--color-out"]);
+			expect(result.spots(null)).toEqual([]);
+		});
+	});
+
+	it("converts every sample theme of the first screen", async () => {
+		const samples = await new SampleService(new DiskBridge(), new URI("../../resources/page/", import.meta.url), service).load();
+		expect(samples.map(({ file }) => file.name)).toEqual(SampleService.titles.map(title => `${title}.attheme`));
+		for (const { conversion } of samples) expect(conversion.result.platform).toBe(Platform.desktop);
 	});
 });
