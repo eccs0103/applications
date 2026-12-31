@@ -56,6 +56,7 @@
 		"telegram-theme-converter/models/progress.ts",
 		"telegram-theme-converter/services/client-bridge.ts",
 		"telegram-theme-converter/services/client-codec.ts",
+		"telegram-theme-converter/view/color-map.tsx",
 		"telegram-theme-converter/view/converter-app.tsx",
 		"telegram-theme-converter/view/file-drop.ts",
 		"telegram-theme-converter/view/preview-pair.tsx",

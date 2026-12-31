@@ -31,6 +31,7 @@
 		"telegram-theme-converter/models/report.ts",
 		"telegram-theme-converter/models/rule-table.ts",
 		"telegram-theme-converter/models/rule.ts",
+		"telegram-theme-converter/models/swatch.ts",
 		"telegram-theme-converter/models/theme-document.ts",
 		"telegram-theme-converter/models/vocabulary.ts",
 		"telegram-theme-converter/services/archive-reader.ts",

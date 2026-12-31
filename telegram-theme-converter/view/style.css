@@ -132,24 +132,79 @@ div#screens {
 	}
 }
 
-/* Report */
-summary {
-	cursor: pointer;
+/* Colors */
+.tile {
+	display: inline-block;
+	inline-size: var(--size-small-standart);
+	aspect-ratio: 1;
+	border: var(--size-small-separator) solid var(--color-light-negative);
+	border-radius: calc(var(--size-small-gap) / 2);
+	background: linear-gradient(var(--color-tile, transparent), var(--color-tile, transparent)), repeating-linear-gradient(45deg, var(--color-light-negative) 0 var(--size-small-separator), transparent 0 var(--size-separator));
+
+	&[data-outcome="defaulted"] {
+		border-radius: 50%;
+	}
+
+	&[data-outcome="dropped"] {
+		opacity: 0.4;
+	}
+
+	&[aria-selected="true"] {
+		opacity: 1;
+		box-shadow: 0 0 0 var(--size-separator) var(--color-highlight);
+	}
 }
 
-ul.names {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(9 * var(--size-standart))), 1fr));
-	gap: var(--size-small-gap) var(--size-gap);
-	list-style: none;
-	padding-block-end: var(--size-gap);
+div#reading {
+	position: sticky;
+	inset-block-start: 0;
+	z-index: 1;
 
-	&,
-	& > li {
-		-moz-user-select: text;
-		-webkit-user-select: text;
-		user-select: text;
-		cursor: text;
+	& > .chip {
+		flex: 1 1 0;
+		min-inline-size: 0;
+		text-align: center;
+
+		& > .tile {
+			inline-size: var(--size-standart);
+		}
+
+		& > code {
+			max-inline-size: 100%;
+			overflow-wrap: anywhere;
+			white-space: normal;
+		}
+	}
+
+	& > span.icon {
+		--url: url(../../assets/icons/arrow-right.svg);
+	}
+}
+
+p#legend {
+	column-gap: var(--size-large-gap);
+
+	& .tile {
+		inline-size: 1em;
+		vertical-align: middle;
+		background: var(--color-light-negative);
+	}
+}
+
+div#map {
+	display: grid;
+	gap: var(--size-gap);
+
+	& ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--size-separator);
+		list-style: none;
+		padding-block: var(--size-small-gap);
+	}
+
+	& li {
+		cursor: pointer;
 	}
 }
 
@@ -221,6 +276,11 @@ ul.names {
 
 	&:not([data-screen="Menu"]) > section ul.popup {
 		display: none;
+	}
+
+	& .lit {
+		outline: var(--size-separator) solid var(--color-highlight);
+		outline-offset: calc(-1 * var(--size-small-separator));
 	}
 
 	& > nav {

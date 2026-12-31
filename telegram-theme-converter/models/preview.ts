@@ -153,6 +153,15 @@ export class Preview {
 	get variables(): ReadonlyMap<string, string> { return this.#variables; }
 	get wallpaper(): Uint8Array | null { return this.#wallpaper; }
 
+	spots(key: string | null): string[] {
+		const keys = this.#platform === Platform.android ? Preview.#keysAndroid : Preview.#keysDesktop;
+		const variables: string[] = [];
+		for (const [variable, name] of keys) {
+			if (name === key) variables.push(variable);
+		}
+		return variables;
+	}
+
 	get application(): string {
 		return this.#platform === Platform.android ? "Telegram for Android" : "Telegram Desktop";
 	}

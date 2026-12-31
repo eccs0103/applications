@@ -11,15 +11,21 @@ export enum KeyOutcome {
 
 export class Report {
 	#outcomes: Map<string, KeyOutcome> = new Map();
+	#origins: Map<string, string> = new Map();
 
-	record(key: string, outcome: KeyOutcome): void {
+	record(key: string, outcome: KeyOutcome, origin: string | null = null): void {
 		if (this.#outcomes.has(key)) throw new TypeError(`Key '${key}' already recorded in this report`);
 		this.#outcomes.set(key, outcome);
+		if (origin !== null) this.#origins.set(key, origin);
 	}
 
 	revise(key: string, outcome: KeyOutcome): void {
 		if (!this.#outcomes.has(key)) throw new ReferenceError(`Key '${key}' is not recorded in this report`);
 		this.#outcomes.set(key, outcome);
+	}
+
+	origin(key: string): string | null {
+		return this.#origins.get(key) ?? null;
 	}
 
 	keysBy(outcome: KeyOutcome): string[] {
@@ -28,10 +34,6 @@ export class Report {
 			if (recorded === outcome) keys.push(key);
 		}
 		return keys.sort();
-	}
-
-	countBy(outcome: KeyOutcome): number {
-		return this.keysBy(outcome).length;
 	}
 
 	get size(): number {

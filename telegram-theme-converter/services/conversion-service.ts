@@ -7,6 +7,7 @@ import { DesktopTheme } from "../models/desktop-theme.js";
 import { Platform, Preview } from "../models/preview.js";
 import { Refusal } from "../models/refusal.js";
 import { ThemeDocument } from "../models/theme-document.js";
+import { Swatch } from "../models/swatch.js";
 import { type Vocabulary } from "../models/vocabulary.js";
 import { ArchiveReader } from "./archive-reader.js";
 import { type Codec } from "./codec.js";
@@ -113,7 +114,8 @@ export class ConversionService {
 		if (source.wallpaper === null && ConversionService.#patternLink.test(codec.decode(bytes))) note = "The wallpaper picture of this theme is only a link, so it was left out.";
 		const output = await result.serialize(desktop.entries.map(entry => entry.name), codec);
 		const name = `${file.name.slice(0, -ConversionService.#attheme.length)}${ConversionService.#tdesktop}`;
-		return new Conversion(new File([new Uint8Array(output)], name, { type: "application/zip" }), report, Preview.android(source, android, wallpaper), Preview.desktop(result, desktop), note);
+		const swatches = Swatch.collect(report, { theme: source, vocabulary: android }, { theme: result, vocabulary: desktop });
+		return new Conversion(new File([new Uint8Array(output)], name, { type: "application/zip" }), swatches, Preview.android(source, android, wallpaper), Preview.desktop(result, desktop), note);
 	}
 
 	async #toAndroid(engine: Engine, file: File, bytes: Readonly<Uint8Array>): Promise<Conversion> {
@@ -126,7 +128,8 @@ export class ConversionService {
 		const note = wallpaper === null ? "This theme has no wallpaper, so Telegram shows its own." : null;
 		const output = await theme.serialize(android.entries.map(entry => entry.name), codec);
 		const name = `${file.name.slice(0, -ConversionService.#tdesktop.length)}${ConversionService.#attheme}`;
-		return new Conversion(new File([new Uint8Array(output)], name, { type: "text/plain" }), report, Preview.desktop(source, desktop), Preview.android(theme, android, wallpaper), note);
+		const swatches = Swatch.collect(report, { theme: source, vocabulary: desktop }, { theme, vocabulary: android });
+		return new Conversion(new File([new Uint8Array(output)], name, { type: "text/plain" }), swatches, Preview.desktop(source, desktop), Preview.android(theme, android, wallpaper), note);
 	}
 
 	async convert(file: File): Promise<Conversion> {

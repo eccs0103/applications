@@ -55,12 +55,12 @@ export class Converter {
 				continue;
 			}
 			colors.set(target, new Color(color));
-			report.record(target, KeyOutcome.copied);
+			report.record(target, KeyOutcome.copied, key);
 		}
 
 		for (const name of source.keys()) {
 			if (!vocabulary.has(name) || read.has(name)) continue;
-			report.record(name, WallpaperPainter.reads(name) ? KeyOutcome.copied : KeyOutcome.dropped);
+			report.record(name, WallpaperPainter.reads(name) ? KeyOutcome.copied : KeyOutcome.dropped, name);
 		}
 		return { colors, report };
 	}
@@ -82,7 +82,7 @@ export class Converter {
 		const plain = Readability.plainSelection(source.colors, vocabulary, rules);
 		const { colors, report } = this.#convert(new Map([...source.colors, ...plain]), vocabulary, rules);
 		for (const name of plain.keys()) {
-			if (source.colors.has(name)) report.record(name, KeyOutcome.dropped);
+			if (source.colors.has(name)) report.record(name, KeyOutcome.dropped, name);
 		}
 		return { theme: new AndroidTheme(colors, source.wallpaper), report };
 	}
