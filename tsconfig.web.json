@@ -61,6 +61,6 @@
 		"telegram-theme-converter/view/preview-pair.tsx",
 		"telegram-theme-converter/view/result-panel.tsx",
 		"telegram-theme-converter/view/slides.ts",
-		"telegram-theme-converter/view/theme-preview.tsx"
+		"telegram-theme-converter/view/theme-drawing.tsx"
 	]
 }

@@ -13,6 +13,14 @@ export enum Platform {
 	desktop = "Desktop",
 }
 
+export enum Screen {
+	chats = "Chats",
+	chat = "Chat",
+	menu = "Menu",
+	settings = "Settings",
+	photo = "Photo",
+}
+
 export class Preview {
 	static #keysAndroid: readonly (readonly [string, string])[] = Object.freeze([
 		["--color-back", "windowBackgroundWhite"],
@@ -41,6 +49,25 @@ export class Preview {
 		["--color-panel", "chat_messagePanelBackground"],
 		["--color-hint", "chat_messagePanelHint"],
 		["--color-send", "chat_messagePanelSend"],
+		["--color-link", "chat_messageLinkIn"],
+		["--color-menu", "actionBarDefaultSubmenuBackground"],
+		["--color-menu-text", "actionBarDefaultSubmenuItem"],
+		["--color-menu-icon", "actionBarDefaultSubmenuItemIcon"],
+		["--color-danger", "text_RedRegular"],
+		["--color-row", "windowBackgroundWhite"],
+		["--color-row-text", "windowBackgroundWhiteBlackText"],
+		["--color-row-icon", "windowBackgroundWhiteGrayIcon"],
+		["--color-accent", "windowBackgroundWhiteBlueHeader"],
+		["--color-on", "switchTrackChecked"],
+		["--color-off", "switchTrack"],
+		["--color-knob", "windowBackgroundWhite"],
+	]);
+	// Android paints the photo viewer in fixed colors that no theme changes (PhotoViewer.redrawPopup).
+	static #fixedAndroid: readonly (readonly [string, string])[] = Object.freeze([
+		["--color-photo", "#000000"],
+		["--color-photo-icon", "#ffffff"],
+		["--color-photo-menu", "#222222f9"],
+		["--color-photo-text", "#ffffff"],
 	]);
 	static #keysDesktop: readonly (readonly [string, string])[] = Object.freeze([
 		["--color-back", "dialogsBg"],
@@ -71,6 +98,22 @@ export class Preview {
 		["--color-panel", "historyComposeAreaBg"],
 		["--color-hint", "placeholderFg"],
 		["--color-send", "historySendIconFg"],
+		["--color-link", "historyLinkInFg"],
+		["--color-menu", "windowBg"],
+		["--color-menu-text", "windowFg"],
+		["--color-menu-icon", "menuIconFg"],
+		["--color-danger", "attentionButtonFg"],
+		["--color-row", "boxBg"],
+		["--color-row-text", "windowBoldFg"],
+		["--color-row-icon", "menuIconFg"],
+		["--color-accent", "windowActiveTextFg"],
+		["--color-on", "windowBgActive"],
+		["--color-off", "menuIconFg"],
+		["--color-knob", "windowBg"],
+		["--color-photo", "mediaviewBg"],
+		["--color-photo-icon", "mediaviewControlFg"],
+		["--color-photo-menu", "groupCallMenuBg"],
+		["--color-photo-text", "groupCallMembersFg"],
 	]);
 
 	#platform: Platform;
@@ -95,7 +138,9 @@ export class Preview {
 	}
 
 	static android(theme: AndroidTheme, vocabulary: Vocabulary, wallpaper: Uint8Array | null): Preview {
-		return new Preview(Platform.android, Preview.#resolve(theme, vocabulary, Preview.#keysAndroid), wallpaper);
+		const variables = Preview.#resolve(theme, vocabulary, Preview.#keysAndroid);
+		for (const [variable, color] of Preview.#fixedAndroid) variables.set(variable, color);
+		return new Preview(Platform.android, variables, wallpaper);
 	}
 
 	static desktop(theme: DesktopTheme, vocabulary: Vocabulary): Preview {
