@@ -83,7 +83,7 @@ export class WinterYard {
 		if (staged) {
 			const autoplay = new Autoplay(body.getElement(HTMLDivElement, "div#autoplay"), content, merge);
 			autoplay.addEventListener("start", event => void scene.welcome());
-			autoplay.addEventListener("leave", event => WinterYard.#visit(Audience.developers));
+			autoplay.addEventListener("leave", event => location.assign(location.pathname));
 			return;
 		}
 		void this.#invite(body);
